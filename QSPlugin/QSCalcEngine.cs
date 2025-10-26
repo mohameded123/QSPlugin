@@ -8,10 +8,9 @@ using static DefaultCalculator;
 namespace QSPlugin
 {
     public class QSCalcEngine
-    {+
+    {
         private readonly DatabaseManager _dbManager;
         private readonly Dictionary<LayerCategory, IQSCalculator> _calculators;
-        7
         public QSCalcEngine(DatabaseManager dbManager)
         {
             _dbManager = dbManager;
