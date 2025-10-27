@@ -6,7 +6,7 @@ using System.IO;
 using System.Linq;
 using System.Reflection;
 using System.Text;
-//using System.Text.Json;
+
 namespace QSPlugin
 {
     public class DatabaseManager
@@ -256,62 +256,6 @@ namespace QSPlugin
                 }
             }
         }
-        //old update
-        //public void Update<T>(T record)
-        //{
-        //    using (var conn = new SQLiteConnection(_connectionString))
-        //    {
-        //        conn.Open();
-
-        //        var type = typeof(T);
-        //        var props = type.GetProperties()
-        //                        .Where(p => p.CanRead && p.CanWrite)
-        //                        .ToList();
-
-        //        // ✅ Find Id property
-        //        var idProp = props.FirstOrDefault(p => string.Equals(p.Name, "Id", StringComparison.OrdinalIgnoreCase));
-        //        if (idProp == null)
-        //            throw new InvalidOperationException($"Class {type.Name} must have an 'Id' property.");
-
-        //        var idValue = idProp.GetValue(record);
-        //        if (idValue == null)
-        //            throw new InvalidOperationException("Cannot update record without a valid Id.");
-
-        //        // ✅ Build update statement dynamically
-        //        var setClauses = new List<string>();
-        //        var parameters = new Dictionary<string, object>();
-
-        //        foreach (var p in props)
-        //        {
-        //            if (p == idProp) continue;
-
-        //            string paramName = "@" + p.Name;
-        //            setClauses.Add($"{p.Name} = {paramName}");
-
-        //            var value = p.GetValue(record);
-        //            Debug.WriteLine("A7AAAAAAAAAAAAAAAAAAAAAAAAAAA" + p.Name + "   " + p.GetValue(record).ToString());
-        //            if (value == null)
-        //                value = DBNull.Value;
-        //            else if (p.PropertyType.IsEnum)
-        //                value = value.ToString(); // store enums as text
-
-        //            parameters[paramName] = value;
-        //        }
-
-        //        string sql = $"UPDATE {type.Name} SET {string.Join(", ", setClauses)} WHERE Id = @Id;";
-
-        //        using (var cmd = new SQLiteCommand(sql, conn))
-        //        {
-        //            // Add parameters
-        //            foreach (var kvp in parameters)
-        //                cmd.Parameters.AddWithValue(kvp.Key, kvp.Value);
-
-        //            cmd.Parameters.AddWithValue("@Id", idValue);
-        //            cmd.ExecuteNonQuery();
-        //        }
-        //    }
-        //}
-
         public void Update<T>(T record)
         {
             using (var conn = new SQLiteConnection(_connectionString))
@@ -381,54 +325,6 @@ namespace QSPlugin
                 }
             }
         }
-
-
-
-        //public void Delete<T>(T record)
-        //{
-        //    if (record == null) throw new ArgumentNullException(nameof(record));
-
-        //    var type = typeof(T);
-        //    var idProp = type.GetProperties(BindingFlags.Public | BindingFlags.Instance)
-        //                     .FirstOrDefault(p => string.Equals(p.Name, "Id", StringComparison.OrdinalIgnoreCase));
-
-        //    if (idProp == null)
-        //        throw new InvalidOperationException($"Type {type.Name} does not define an Id property.");
-
-        //    object idValue = idProp.GetValue(record);
-
-        //    if (idValue == null)
-        //        throw new InvalidOperationException("Id is null - cannot delete record without Id.");
-
-        //    // Convert the idValue into something we can use in the query safely
-        //    object finalId = ConvertIdToComparableValue(idValue, idProp.PropertyType);
-
-        //    // finalId will be int, long, Guid, or string
-        //    if (finalId == null)
-        //        throw new InvalidOperationException("Id is empty or not valid for deletion.");
-
-        //    using (var conn = new SQLiteConnection(_connectionString))
-        //    {
-        //        conn.Open();
-
-        //        string tableName = type.Name;
-        //        string idColumnName = idProp.Name; // relying on column name == property name
-
-        //        string sql = $"DELETE FROM \"{tableName}\" WHERE \"{idColumnName}\" = @Id;";
-        //        using (var cmd = new SQLiteCommand(sql, conn))
-        //        {
-        //            // If id is Guid we store as string in DB; if numeric keep numeric
-        //            if (finalId is Guid guid)
-        //                cmd.Parameters.AddWithValue("@Id", guid.ToString());
-        //            else
-        //                cmd.Parameters.AddWithValue("@Id", finalId);
-        //            Debug.WriteLine($"Deleting {typeof(T).Name}, Id value (raw): '{idValue}' (type: {idValue?.GetType()})");
-        //            int rows = cmd.ExecuteNonQuery();
-        //            if (rows == 0)
-        //                throw new InvalidOperationException("Delete executed but no rows were affected (no matching Id).");
-        //        }
-        //    }
-        //}
         public void Delete<T>(T record)
         {
             if (record == null)
