@@ -1,6 +1,4 @@
-﻿using Autodesk.AutoCAD.ApplicationServices ;
-using Autodesk.AutoCAD.Windows.Data;
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Data.SQLite;
 using System.Diagnostics;
@@ -8,8 +6,7 @@ using System.IO;
 using System.Linq;
 using System.Reflection;
 using System.Text;
-using System.Windows.Forms;
-
+//using System.Text.Json;
 namespace QSPlugin
 {
     public class DatabaseManager
@@ -43,7 +40,7 @@ namespace QSPlugin
 
         private void ExecuteNonQuery(SQLiteConnection conn, string sql)
         {
-           // MessageBox.Show("SQL:\n" + sql); // 👈 Add this
+            // MessageBox.Show("SQL:\n" + sql); // 👈 Add this
             using (var cmd = new SQLiteCommand(sql, conn))
                 cmd.ExecuteNonQuery();
         }
@@ -148,7 +145,9 @@ namespace QSPlugin
             using (var conn = new SQLiteConnection(_connectionString))
             {
                 conn.Open();
-                string query = $"SELECT * FROM {typeof(T).Name};";
+
+                string tableName = typeof(T).Name;
+                string query = $"SELECT * FROM [{tableName}]";
 
                 using (var cmd = new SQLiteCommand(query, conn))
                 using (var reader = cmd.ExecuteReader())
@@ -157,43 +156,60 @@ namespace QSPlugin
 
                     while (reader.Read())
                     {
-                        var item = new T();
-                        foreach (var p in props)
+                        var obj = new T();
+
+                        foreach (var prop in props)
                         {
-                            int colIndex = -1;
-                            for (int i = 0; i < reader.FieldCount; i++)
+                            string columnName = prop.Name;
+
+                            // 🔹 Relationship columns are stored as ForeignKeyId
+                            if (!ColumnExists(reader, columnName))
                             {
-                                if (string.Equals(reader.GetName(i), p.Name, StringComparison.OrdinalIgnoreCase))
-                                {
-                                    colIndex = i;
-                                    break;
-                                }
+                                var fkColumn = columnName + "Id";
+                                if (ColumnExists(reader, fkColumn))
+                                    columnName = fkColumn;
+                                else
+                                    continue;
                             }
 
-                            if (colIndex == -1 || reader.IsDBNull(colIndex))
-                                continue;
+                            object rawValue = reader[columnName];
+                            if (rawValue == DBNull.Value) continue;
 
-                            var propType = Nullable.GetUnderlyingType(p.PropertyType) ?? p.PropertyType;
-                            object value = reader.GetValue(colIndex);
+                            Type propType = Nullable.GetUnderlyingType(prop.PropertyType) ?? prop.PropertyType;
 
-                            if (propType.IsEnum)
-                                value = Enum.Parse(propType, value.ToString());
-                            else if (propType == typeof(int) && value is long l)
-                                value = (int)l;
+                            // 🔸 If this is a foreign key, load related entity
+                            if (columnName.EndsWith("Id") && !propType.IsPrimitive && propType != typeof(string))
+                            {
+                                long fkValue = Convert.ToInt64(rawValue);
+                                var relatedEntity = LoadById(propType, fkValue, conn);
+                                prop.SetValue(obj, relatedEntity);
+                            }
+                            // 🔸 If enum
+                            else if (propType.IsEnum)
+                            {
+                                prop.SetValue(obj, Enum.Parse(propType, rawValue.ToString()));
+                            }
+                            // 🔸 Regular property
+                            else if (propType== typeof(LayerCategory))
+                            {
+                                var cat = CategoryRegistry.Get(rawValue as string);
+                                prop.SetValue(obj, cat);
+
+                            }
                             else
-                                value = Convert.ChangeType(value, propType);
-
-                            p.SetValue(item, value);
+                            {
+                                object value = Convert.ChangeType(rawValue, propType);
+                                prop.SetValue(obj, value);
+                            }
                         }
-                        result.Add(item);
+
+                        result.Add(obj);
                     }
                 }
             }
 
             return result;
         }
-
-
 
 
         private bool ColumnExists(SQLiteDataReader reader, string columnName)
@@ -204,18 +220,175 @@ namespace QSPlugin
             return false;
         }
 
+        private object LoadById(Type entityType, long id, SQLiteConnection conn)
+        {
+            string tableName = entityType.Name;
+            string query = $"SELECT * FROM [{tableName}] WHERE Id = @Id LIMIT 1;";
 
-        // ✅ Generic Delete by primary key
+            using (var cmd = new SQLiteCommand(query, conn))
+            {
+                cmd.Parameters.AddWithValue("@Id", id);
+                using (var reader = cmd.ExecuteReader())
+                {
+                    if (!reader.Read()) return null;
+
+                    var obj = Activator.CreateInstance(entityType);
+                    var props = entityType.GetProperties(BindingFlags.Public | BindingFlags.Instance);
+
+                    foreach (var prop in props)
+                    {
+                        if (!ColumnExists(reader, prop.Name))
+                            continue;
+
+                        object value = reader[prop.Name];
+                        if (value == DBNull.Value) continue;
+
+                        Type propType = Nullable.GetUnderlyingType(prop.PropertyType) ?? prop.PropertyType;
+                        if (propType.IsEnum)
+                            value = Enum.Parse(propType, value.ToString());
+                        else
+                            value = Convert.ChangeType(value, propType);
+
+                        prop.SetValue(obj, value);
+                    }
+
+                    return obj;
+                }
+            }
+        }
+        //old update
         //public void Update<T>(T record)
         //{
-        //    var type = typeof(T);
-        //    var props = type.GetProperties(BindingFlags.Public | BindingFlags.Instance)
-        //                    .Where(p => p.Name != "Id") // skip ID in update fields
-        //                    .ToList();
+        //    using (var conn = new SQLiteConnection(_connectionString))
+        //    {
+        //        conn.Open();
 
+        //        var type = typeof(T);
+        //        var props = type.GetProperties()
+        //                        .Where(p => p.CanRead && p.CanWrite)
+        //                        .ToList();
+
+        //        // ✅ Find Id property
+        //        var idProp = props.FirstOrDefault(p => string.Equals(p.Name, "Id", StringComparison.OrdinalIgnoreCase));
+        //        if (idProp == null)
+        //            throw new InvalidOperationException($"Class {type.Name} must have an 'Id' property.");
+
+        //        var idValue = idProp.GetValue(record);
+        //        if (idValue == null)
+        //            throw new InvalidOperationException("Cannot update record without a valid Id.");
+
+        //        // ✅ Build update statement dynamically
+        //        var setClauses = new List<string>();
+        //        var parameters = new Dictionary<string, object>();
+
+        //        foreach (var p in props)
+        //        {
+        //            if (p == idProp) continue;
+
+        //            string paramName = "@" + p.Name;
+        //            setClauses.Add($"{p.Name} = {paramName}");
+
+        //            var value = p.GetValue(record);
+        //            Debug.WriteLine("A7AAAAAAAAAAAAAAAAAAAAAAAAAAA" + p.Name + "   " + p.GetValue(record).ToString());
+        //            if (value == null)
+        //                value = DBNull.Value;
+        //            else if (p.PropertyType.IsEnum)
+        //                value = value.ToString(); // store enums as text
+
+        //            parameters[paramName] = value;
+        //        }
+
+        //        string sql = $"UPDATE {type.Name} SET {string.Join(", ", setClauses)} WHERE Id = @Id;";
+
+        //        using (var cmd = new SQLiteCommand(sql, conn))
+        //        {
+        //            // Add parameters
+        //            foreach (var kvp in parameters)
+        //                cmd.Parameters.AddWithValue(kvp.Key, kvp.Value);
+
+        //            cmd.Parameters.AddWithValue("@Id", idValue);
+        //            cmd.ExecuteNonQuery();
+        //        }
+        //    }
+        //}
+
+        public void Update<T>(T record)
+        {
+            using (var conn = new SQLiteConnection(_connectionString))
+            {
+                conn.Open();
+
+                var type = typeof(T);
+                var props = type.GetProperties(BindingFlags.Public | BindingFlags.Instance)
+                                .Where(p => p.CanRead && p.CanWrite)
+                                .ToList();
+
+                // ✅ Find Id property
+                var idProp = props.FirstOrDefault(p =>
+                    string.Equals(p.Name, "Id", StringComparison.OrdinalIgnoreCase));
+                if (idProp == null)
+                    throw new InvalidOperationException($"Class {type.Name} must have an 'Id' property.");
+
+                var idValue = idProp.GetValue(record);
+                if (idValue == null)
+                    throw new InvalidOperationException("Cannot update record without a valid Id.");
+
+                // ✅ Build update statement dynamically
+                var setClauses = new List<string>();
+                var parameters = new Dictionary<string, object>();
+
+                foreach (var p in props)
+                {
+                    if (p == idProp)
+                        continue;
+
+                    string paramName = "@" + p.Name;
+                    setClauses.Add($"[{p.Name}] = {paramName}");
+
+                    object value = p.GetValue(record);
+
+                    if (value == null)
+                    {
+                        value = DBNull.Value;
+                    }
+                    else if (p.PropertyType == typeof(LayerCategory))
+                    {
+                        // ✅ store only the category code
+                        var cat = value as LayerCategory;
+                        value = cat?.Code;
+                    }
+                    else if (p.PropertyType.IsEnum)
+                    {
+                        // ✅ store enums as string
+                        value = value.ToString();
+                    }
+
+                    parameters[paramName] = value;
+                }
+
+                string sql = $@"UPDATE [{type.Name}] 
+                        SET {string.Join(", ", setClauses)} 
+                        WHERE Id = @Id;";
+
+                using (var cmd = new SQLiteCommand(sql, conn))
+                {
+                    foreach (var kvp in parameters)
+                        cmd.Parameters.AddWithValue(kvp.Key, kvp.Value);
+
+                    cmd.Parameters.AddWithValue("@Id", idValue);
+
+                    cmd.ExecuteNonQuery();
+                }
+            }
+        }
+
+
+
+        //public void Delete<T>(T record)
+        //{
         //    if (record == null) throw new ArgumentNullException(nameof(record));
 
-
+        //    var type = typeof(T);
         //    var idProp = type.GetProperties(BindingFlags.Public | BindingFlags.Instance)
         //                     .FirstOrDefault(p => string.Equals(p.Name, "Id", StringComparison.OrdinalIgnoreCase));
 
@@ -238,105 +411,43 @@ namespace QSPlugin
         //    {
         //        conn.Open();
 
-        //        // Generate SQL automatically
-        //        var setClause = string.Join(", ",
-        //            props.Select(p => $"{p.Name} = @{p.Name}"));
+        //        string tableName = type.Name;
+        //        string idColumnName = idProp.Name; // relying on column name == property name
 
-        //        string query = $"UPDATE {type.Name} SET {setClause} WHERE Id = @Id;";
-
-        //        using (var cmd = new SQLiteCommand(query, conn))
+        //        string sql = $"DELETE FROM \"{tableName}\" WHERE \"{idColumnName}\" = @Id;";
+        //        using (var cmd = new SQLiteCommand(sql, conn))
         //        {
-        //            // add parameters safely
-        //            foreach (var p in props)
-        //            {
-        //                var value = p.GetValue(record) ?? DBNull.Value;
-        //                cmd.Parameters.AddWithValue($"@{p.Name}", value);
-        //            }
-
-        //            cmd.Parameters.AddWithValue("@Id", idValue);
-
-        //            int rowsAffected = cmd.ExecuteNonQuery();
-        //            if (rowsAffected == 0)
-        //                throw new Exception("Update failed — no matching record found.");
+        //            // If id is Guid we store as string in DB; if numeric keep numeric
+        //            if (finalId is Guid guid)
+        //                cmd.Parameters.AddWithValue("@Id", guid.ToString());
+        //            else
+        //                cmd.Parameters.AddWithValue("@Id", finalId);
+        //            Debug.WriteLine($"Deleting {typeof(T).Name}, Id value (raw): '{idValue}' (type: {idValue?.GetType()})");
+        //            int rows = cmd.ExecuteNonQuery();
+        //            if (rows == 0)
+        //                throw new InvalidOperationException("Delete executed but no rows were affected (no matching Id).");
         //        }
         //    }
         //}
-        public void Update<T>(T record)
-        {
-            using (var conn = new SQLiteConnection(_connectionString))
-            {
-                conn.Open();
-
-                var type = typeof(T);
-                var props = type.GetProperties()
-                                .Where(p => p.CanRead && p.CanWrite)
-                                .ToList();
-
-                // ✅ Find Id property
-                var idProp = props.FirstOrDefault(p => string.Equals(p.Name, "Id", StringComparison.OrdinalIgnoreCase));
-                if (idProp == null)
-                    throw new InvalidOperationException($"Class {type.Name} must have an 'Id' property.");
-
-                var idValue = idProp.GetValue(record);
-                if (idValue == null)
-                    throw new InvalidOperationException("Cannot update record without a valid Id.");
-
-                // ✅ Build update statement dynamically
-                var setClauses = new List<string>();
-                var parameters = new Dictionary<string, object>();
-
-                foreach (var p in props)
-                {
-                    if (p == idProp) continue;
-
-                    string paramName = "@" + p.Name;
-                    setClauses.Add($"{p.Name} = {paramName}");
-
-                    var value = p.GetValue(record);
-                    Debug.WriteLine("A7AAAAAAAAAAAAAAAAAAAAAAAAAAA" +  p.Name + "   "+ p.GetValue(record).ToString());
-                    if (value == null)
-                        value = DBNull.Value;
-                    else if (p.PropertyType.IsEnum)
-                        value = value.ToString(); // store enums as text
-
-                    parameters[paramName] = value;
-                }
-
-                string sql = $"UPDATE {type.Name} SET {string.Join(", ", setClauses)} WHERE Id = @Id;";
-
-                using (var cmd = new SQLiteCommand(sql, conn))
-                {
-                    // Add parameters
-                    foreach (var kvp in parameters)
-                        cmd.Parameters.AddWithValue(kvp.Key, kvp.Value);
-
-                    cmd.Parameters.AddWithValue("@Id", idValue);
-                    cmd.ExecuteNonQuery();
-                }
-            }
-        }
-
-
         public void Delete<T>(T record)
         {
-            if (record == null) throw new ArgumentNullException(nameof(record));
+            if (record == null)
+                throw new ArgumentNullException(nameof(record));
 
-            var type = typeof(T);
+            Type type = typeof(T);
             var idProp = type.GetProperties(BindingFlags.Public | BindingFlags.Instance)
                              .FirstOrDefault(p => string.Equals(p.Name, "Id", StringComparison.OrdinalIgnoreCase));
 
             if (idProp == null)
-                throw new InvalidOperationException($"Type {type.Name} does not define an Id property.");
+                throw new InvalidOperationException($"Type {type.Name} does not define an 'Id' property.");
 
             object idValue = idProp.GetValue(record);
 
             if (idValue == null)
                 throw new InvalidOperationException("Id is null - cannot delete record without Id.");
 
-            // Convert the idValue into something we can use in the query safely
+            // Convert Id into a comparable DB-friendly type
             object finalId = ConvertIdToComparableValue(idValue, idProp.PropertyType);
-
-            // finalId will be int, long, Guid, or string
             if (finalId == null)
                 throw new InvalidOperationException("Id is empty or not valid for deletion.");
 
@@ -344,24 +455,29 @@ namespace QSPlugin
             {
                 conn.Open();
 
-                string tableName = type.Name;
-                string idColumnName = idProp.Name; // relying on column name == property name
+                string tableName = $"[{type.Name}]";
+                string idColumnName = $"[{idProp.Name}]";
 
-                string sql = $"DELETE FROM \"{tableName}\" WHERE \"{idColumnName}\" = @Id;";
+                string sql = $"DELETE FROM {tableName} WHERE {idColumnName} = @Id;";
+
                 using (var cmd = new SQLiteCommand(sql, conn))
                 {
-                    // If id is Guid we store as string in DB; if numeric keep numeric
+                    // Handle all types of Id correctly
                     if (finalId is Guid guid)
                         cmd.Parameters.AddWithValue("@Id", guid.ToString());
                     else
                         cmd.Parameters.AddWithValue("@Id", finalId);
-                    Debug.WriteLine($"Deleting {typeof(T).Name}, Id value (raw): '{idValue}' (type: {idValue?.GetType()})");
+
+                    Debug.WriteLine($"🗑 Deleting record from {type.Name} (Id={idValue}, Type={idValue?.GetType().Name})");
+
                     int rows = cmd.ExecuteNonQuery();
+
                     if (rows == 0)
-                        throw new InvalidOperationException("Delete executed but no rows were affected (no matching Id).");
+                        throw new InvalidOperationException($"Delete executed but no rows were affected — record with Id '{idValue}' not found.");
                 }
             }
         }
+
 
         private object ConvertIdToComparableValue(object idValue, Type idPropType)
         {
@@ -411,114 +527,182 @@ namespace QSPlugin
                 return null;
             }
         }
+        //private object ConvertIdToComparableValue(object idValue, Type propertyType)
+        //{
+        //    if (idValue == null) return null;
 
+        //    Type baseType = Nullable.GetUnderlyingType(propertyType) ?? propertyType;
+
+        //    try
+        //    {
+        //        if (baseType == typeof(int))
+        //            return Convert.ToInt32(idValue);
+        //        if (baseType == typeof(long))
+        //            return Convert.ToInt64(idValue);
+        //        if (baseType == typeof(Guid))
+        //            return Guid.Parse(idValue.ToString());
+        //        if (baseType == typeof(string))
+        //            return idValue.ToString();
+        //    }
+        //    catch
+        //    {
+        //        return null;
+        //    }
+
+        //    return null;
+        //}
 
 
         // ✅ Generic Replace (insert or update even without Id)
         public void Save<T>(T obj)
-{
-    using (var conn = new SQLiteConnection(_connectionString))
-    {
-        conn.Open();
-
-        Type type = typeof(T);
-        string tableName = type.Name;
-
-        var props = type.GetProperties(BindingFlags.Public | BindingFlags.Instance)
-                        .Where(p => p.CanRead && p.CanWrite)
-                        .ToList();
-
-        // Create a dictionary of property name → value
-        var values = props.ToDictionary(
-            p => p.Name,
-            p =>
-            {
-                object val = p.GetValue(obj);
-                if (p.PropertyType.IsEnum)
-                    val = val?.ToString(); // store enums as text
-                else if (val == null)
-                    val = DBNull.Value;
-                return val;
-            });
-
-        // Identify Id property
-        var idProp = props.FirstOrDefault(p => string.Equals(p.Name, "Id", StringComparison.OrdinalIgnoreCase));
-        bool idIsAutoIncrement = false;
-        object idValue = null;
-
-        if (idProp != null)
         {
-            idValue = idProp.GetValue(obj);
-            var idType = Nullable.GetUnderlyingType(idProp.PropertyType) ?? idProp.PropertyType;
-
-            if (idType == typeof(int) || idType == typeof(long))
-                idIsAutoIncrement = true;
-        }
-
-        // If Id is auto increment and empty, skip it in insert
-        if (idProp != null && idIsAutoIncrement)
-        {
-            long numericId = 0;
-            if (idValue != null)
+            using (var conn = new SQLiteConnection(_connectionString))
             {
-                try { numericId = Convert.ToInt64(idValue); } catch { numericId = 0; }
-            }
+                conn.Open();
 
-            if (numericId == 0)
-                values.Remove(idProp.Name); // skip Id from INSERT so SQLite generates it
-        }
+                Type type = typeof(T);
+                string tableName = type.Name;
 
-        // Build SQL dynamically using dictionary
-        string columns = string.Join(", ", values.Keys.Select(k => $"\"{k}\""));
-        string parameters = string.Join(", ", values.Keys.Select(k => $"@{k}"));
+                var props = type.GetProperties(BindingFlags.Public | BindingFlags.Instance)
+                                .Where(p => p.CanRead && p.CanWrite)
+                                .ToList();
 
-                string insertSql = $@"
-    INSERT OR IGNORE INTO [{tableName}] ({columns})
-    VALUES ({parameters});
-";  
+                // 🔹 Convert object properties into a dictionary (column → value)
+                var values = new Dictionary<string, object>();
 
-                using (var tran = conn.BeginTransaction())
-        using (var cmd = new SQLiteCommand(insertSql, conn, tran))
-        {
-            // Add dictionary parameters
-            foreach (var kvp in values)
-                cmd.Parameters.AddWithValue("@" + kvp.Key, kvp.Value);
-
-            cmd.ExecuteNonQuery();
-
-            // If auto-increment, retrieve the generated Id and update the object
-            if (idProp != null && idIsAutoIncrement)
-            {
-                long numericId = 0;
-                if (idValue != null)
+                foreach (var prop in props)
                 {
-                    try { numericId = Convert.ToInt64(idValue); } catch { numericId = 0; }
-                }
+                    object val = prop.GetValue(obj);
 
-                if (numericId == 0)
-                {
-                    using (var idCmd = new SQLiteCommand("SELECT last_insert_rowid()", conn, tran))
+                    if (val == null)
                     {
-                        object newIdObj = idCmd.ExecuteScalar();
-                        if (newIdObj != null && long.TryParse(newIdObj.ToString(), out long newId))
+                        values[prop.Name] = DBNull.Value;
+                        continue;
+                    }
+
+                    Type propType = Nullable.GetUnderlyingType(prop.PropertyType) ?? prop.PropertyType;
+
+                    // 🔸 Handle Enum → store as text
+                    if (propType.IsEnum)
+                    {
+                        values[prop.Name] = val.ToString();
+                    }
+                    // 🔸 Handle relationships: LayerCategory, or other complex objects
+                    else if (!propType.IsPrimitive && propType != typeof(string) && propType != typeof(DateTime) && !propType.IsValueType)
+                    {
+                        // Example: LayerCategory, another entity, etc.
+                        var fkProp = propType.GetProperty("Id");
+
+                        if (fkProp != null)
                         {
-                            object converted = Convert.ChangeType(newId, Nullable.GetUnderlyingType(idProp.PropertyType) ?? idProp.PropertyType);
-                            idProp.SetValue(obj, converted);
+                            object fkValue = fkProp.GetValue(val);
+                            if (fkValue == null || fkValue.Equals(0))
+                            {
+                                // Recursive save for related entity (if not saved yet)
+                                Save(val);
+                                fkValue = fkProp.GetValue(val);
+                            }
+
+                            // Save foreign key as reference
+                            values[prop.Name + "Id"] = fkValue;
+                        }
+                        else
+                        {
+                            if(prop.PropertyType==typeof(LayerCategory))
+                            {
+                                var cat = val as LayerCategory;
+                                values[prop.Name] = cat?.Code;  // store only the code
+
+                            }
+                            // If no Id (not an entity), serialize to JSON
+                            //values[prop.Name] = Newtonsoft.Json.JsonConvert.SerializeObject(val);
                         }
                     }
+                    else
+                    {
+                        values[prop.Name] = val;
+                    }
+                }
+
+                // 🔹 Identify Id property (auto increment handling)
+                var idProp = props.FirstOrDefault(p => string.Equals(p.Name, "Id", StringComparison.OrdinalIgnoreCase));
+                bool idIsAutoIncrement = false;
+                object idValue = null;
+
+                if (idProp != null)
+                {
+                    idValue = idProp.GetValue(obj);
+                    var idType = Nullable.GetUnderlyingType(idProp.PropertyType) ?? idProp.PropertyType;
+
+                    if (idType == typeof(int) || idType == typeof(long))
+                        idIsAutoIncrement = true;
+                }
+
+                // Skip Id if it's auto-increment and not set
+                if (idProp != null && idIsAutoIncrement)
+                {
+                    long numericId = 0;
+                    if (idValue != null)
+                    {
+                        try { numericId = Convert.ToInt64(idValue); } catch { numericId = 0; }
+                    }
+
+                    if (numericId == 0)
+                        values.Remove(idProp.Name);
+                }
+
+                // 🔹 Build dynamic INSERT statement
+                string columns = string.Join(", ", values.Keys.Select(k => $"[{k}]"));
+                string parameters = string.Join(", ", values.Keys.Select(k => $"@{k}"));
+
+                string insertSql = $@"
+INSERT OR REPLACE INTO [{tableName}]
+({columns})
+VALUES ({parameters});
+";
+
+                using (var tran = conn.BeginTransaction())
+                using (var cmd = new SQLiteCommand(insertSql, conn, tran))
+                {
+                    foreach (var kvp in values)
+                        cmd.Parameters.AddWithValue("@" + kvp.Key, kvp.Value);
+
+                    cmd.ExecuteNonQuery();
+
+                    // 🔹 Update auto-generated Id
+                    if (idProp != null && idIsAutoIncrement)
+                    {
+                        long numericId = 0;
+                        if (idValue != null)
+                        {
+                            try { numericId = Convert.ToInt64(idValue); } catch { numericId = 0; }
+                        }
+
+                        if (numericId == 0)
+                        {
+                            using (var idCmd = new SQLiteCommand("SELECT last_insert_rowid()", conn, tran))
+                            {
+                                object newIdObj = idCmd.ExecuteScalar();
+                                if (newIdObj != null && long.TryParse(newIdObj.ToString(), out long newId))
+                                {
+                                    object converted = Convert.ChangeType(newId, Nullable.GetUnderlyingType(idProp.PropertyType) ?? idProp.PropertyType);
+                                    idProp.SetValue(obj, converted);
+                                }
+                            }
+                        }
+                    }
+
+                    tran.Commit();
                 }
             }
-
-            tran.Commit();
         }
-    }
-}
+
 
     }
 }
 
-    // ✅ SQLite Table Generator (Reflection-based)
-    public static class SQLiteTableGenerator
+// ✅ SQLite Table Generator (Reflection-based)
+public static class SQLiteTableGenerator
 {
     public static string GenerateCreateTableSQL<T>()
     {

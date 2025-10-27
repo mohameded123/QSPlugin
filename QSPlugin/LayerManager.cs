@@ -1,36 +1,34 @@
-﻿using System;
-using Autodesk.AutoCAD.ApplicationServices;
+﻿using Autodesk.AutoCAD.ApplicationServices;
 using Autodesk.AutoCAD.DatabaseServices;
-using Autodesk.AutoCAD.Colors;
-using System.Data;
+using System;
 
 namespace QSPlugin
 {
     public class LayerManager
     {
-        private short GetColorIndexForCategory(LayerCategory cat)
-        {
-            switch (cat)
-            {
-                case LayerCategory.MainSlab:
-                    return 159;
-                case LayerCategory.Slab:
-                    return 3;
-                case LayerCategory.Beam:
-                    return 1;
-                case LayerCategory.DropPanel:
-                    return 2;
-                case LayerCategory.Stairs:
-                    return 4;
-                case LayerCategory.Landing:
-                    return 5;
-                case LayerCategory.Openings:
-                    return 7;
-                default:
-                    return 8;
-            }
-        }
-        public LayerManager(DatabaseManager _dbManager )
+        //private short GetColorIndexForCategory(LayerCategory cat)
+        //{
+        //    switch (cat)
+        //    {
+        //        case LayerCategory.MainSlab:
+        //            return 159;
+        //        case LayerCategory.Slab:
+        //            return 3;
+        //        case LayerCategory.Beam:
+        //            return 1;
+        //        case LayerCategory.DropPanel:
+        //            return 2;
+        //        case LayerCategory.Stairs:
+        //            return 4;
+        //        case LayerCategory.Landing:
+        //            return 5;
+        //        case LayerCategory.Openings:
+        //            return 7;
+        //        default:
+        //            return 8;
+        //    }
+        //}
+        public LayerManager(DatabaseManager _dbManager)
         {
             var layers = _dbManager.GetAll<LayerRecord>();
             var doc = Application.DocumentManager.MdiActiveDocument;
@@ -142,8 +140,8 @@ namespace QSPlugin
 
             //    tr.Commit();
             //}
-            
-          
+
+
             var doc = Application.DocumentManager.MdiActiveDocument;
             var db = doc.Database;
             using (DocumentLock docLock = doc.LockDocument())
@@ -151,27 +149,27 @@ namespace QSPlugin
                 using (var tr = db.TransactionManager.StartTransaction())
                 {
                     var lt = (LayerTable)tr.GetObject(db.LayerTableId, OpenMode.ForRead);
-                                  
-                   
-                        if (!lt.Has(record.Name))
-                        {
-                            lt.UpgradeOpen();
-                            var newLayer = new LayerTableRecord
-                            {
-                                Name = record.Name
-                            };
-                            lt.Add(newLayer);
 
-                            tr.AddNewlyCreatedDBObject(newLayer, true);
+
+                    if (!lt.Has(record.Name))
+                    {
+                        lt.UpgradeOpen();
+                        var newLayer = new LayerTableRecord
+                        {
+                            Name = record.Name
+                        };
+                        lt.Add(newLayer);
+
+                        tr.AddNewlyCreatedDBObject(newLayer, true);
                         record.AutoCADHandle = lt[record.Name].Handle.ToString();
                     }
-                    
+
 
                     tr.Commit();
-                    
+
                 }
             }
-            
+
         }
 
         //public void SetCurrentLayer(string layerName)

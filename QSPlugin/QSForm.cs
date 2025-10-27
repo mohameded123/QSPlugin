@@ -10,7 +10,7 @@ namespace QSPlugin
 
         public QSForm()
         {
-           InitializeComponent();
+            InitializeComponent();
         }
 
         private void QSForm_Load(object sender, EventArgs e)

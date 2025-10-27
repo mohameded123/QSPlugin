@@ -14,7 +14,7 @@ namespace QSPlugin
         public double B { get; set; }
         public double H { get; set; }
         public string AutoCADHandle { get; set; }
-        public bool IsSlabDeducted { get; set; }=false;
+        public bool IsSlabDeducted { get; set; } = false;
 
 
 
@@ -56,7 +56,7 @@ namespace QSPlugin
 
     //        return new LayerRecord
     //        {
-               
+
     //            Name = Name,
     //            Category = category,
     //            Thickness = Thickness,

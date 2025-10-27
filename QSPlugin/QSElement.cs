@@ -20,7 +20,7 @@ namespace QSPlugin
         public double Height { get; set; }
         public double Calc { get; set; }
 
-       
+
 
         public QSElement()
         {
@@ -28,8 +28,8 @@ namespace QSPlugin
             Width = 0;
             Height = 0;
             Calc = 0;
-           // BuildingName = string.Empty;
-           // FloorName = string.Empty;
+            // BuildingName = string.Empty;
+            // FloorName = string.Empty;
         }
 
         public override string ToString()
