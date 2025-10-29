@@ -45,8 +45,9 @@ namespace QSPlugin
                     // Validate layer
                     //LayerRecord layerRecord = layers.FirstOrDefault(l => l.Name == ent.Layer);
 
-                    string layerName = ent.Layer;
-                    int id = ParseLayerId(layerName);
+                   // string layerName = ent.Layer ;
+                   // int id = ParseLayerId(layerName);
+                   int id = LayerRecord.ExtractIdFromLayerName(ent.Layer);  
                     LayerRecord layerRecord = layers.FirstOrDefault(l => l.Id == id);
 
                     if (layerRecord == null)
@@ -62,7 +63,7 @@ namespace QSPlugin
                     // Create QS Element
                     QSElement elem = new QSElement
                     {
-                        Id = $"{ent.Layer}_{count}",
+                
                         Layer = layerRecord,
                         AutoCADHandle = ent.Handle.ToString(),
                     };

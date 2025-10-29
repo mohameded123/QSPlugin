@@ -24,8 +24,6 @@ namespace QSPlugin
 
         public override int GetHashCode()
             => Code.ToLowerInvariant().GetHashCode();
-
-     
         public void GenerateLayerName(LayerRecord record)
         {
             string name = string.Empty;
@@ -34,11 +32,11 @@ namespace QSPlugin
             {
                 case "MAIN_SLAB":
                 case "SLAB":
-                    name = $"{Code}_T{record.Thickness}cm";
+                    name = $"{Code}_T{record.H_OR_THICKNESS}cm";
                     break;
 
                 case "BEAM":
-                    name = $"{Code}_B{record.B}x{record.H}cm";
+                    name = $"{Code}_B{record.B}x{record.H_OR_THICKNESS}cm";
                     break;
 
                 default:
@@ -59,8 +57,6 @@ namespace QSPlugin
 
             record.Name = name;
         }
-      
-
     }
     public static class CategoryRegistry
     {
@@ -95,7 +91,7 @@ namespace QSPlugin
     {
         public double Calculate(QSElement elem, LayerRecord layer, LayerRecord mainSlab)
         {
-            elem.Height = layer.Thickness;
+            elem.Height = layer.H_OR_THICKNESS;
             return elem.Length * elem.Width * elem.Height;
         }
     }
@@ -104,7 +100,7 @@ namespace QSPlugin
     {
         public double Calculate(QSElement elem, LayerRecord layer, LayerRecord mainSlab)
         {
-            elem.Height = mainSlab.Thickness - layer.Thickness;
+            elem.Height = mainSlab.H_OR_THICKNESS - layer.H_OR_THICKNESS;
             return elem.Length * elem.Width * elem.Height;
         }
     }
@@ -115,8 +111,8 @@ namespace QSPlugin
         {
             elem.Width = layer.B;
             elem.Height = layer.IsSlabDeducted
-                ? layer.H - mainSlab.Thickness
-                : layer.H;
+                ? layer.H_OR_THICKNESS - mainSlab.H_OR_THICKNESS
+                : layer.H_OR_THICKNESS;
             return elem.Length * elem.Width * elem.Height;
         }
     }
@@ -124,7 +120,7 @@ namespace QSPlugin
     {
         public double Calculate(QSElement elem, LayerRecord layer, LayerRecord mainSlab)
         {
-            elem.Height = elem.Height == 0 ? layer.Thickness : elem.Height;
+            elem.Height = elem.Height == 0 ? layer.H_OR_THICKNESS : elem.Height;
             return elem.Length * elem.Width * elem.Height;
         }
     }

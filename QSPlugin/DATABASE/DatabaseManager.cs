@@ -425,8 +425,8 @@ namespace QSPlugin
             }
         }
 
-        // ✅ Generic Replace (insert or update even without Id)
-        public void Save<T>(T obj)
+        // ✅ Generic Replace(insert or update even without Id)
+                public void Save<T>(T obj)
         {
             using (var conn = new SQLiteConnection(_connectionString))
             {
@@ -465,7 +465,7 @@ namespace QSPlugin
                     {
                         values[prop.Name] = cat.Code; // store only the code
 
-                       // Debug.WriteLine("THE values[prop.Name] CODE IS ======   " + values[prop.Name]);
+                        // Debug.WriteLine("THE values[prop.Name] CODE IS ======   " + values[prop.Name]);
                         continue;
                     }
 
@@ -482,7 +482,7 @@ namespace QSPlugin
                                 Save(val);
                                 fkValue = fkProp.GetValue(val);
                             }
-                            values[prop.Name + "Id"] = fkValue;
+                            values[prop.Name] = fkValue;
                         }
                         else
                         {
@@ -526,13 +526,13 @@ namespace QSPlugin
                 // 🔹 Build dynamic INSERT statement
                 string columns = string.Join(", ", values.Keys.Select(k => $"[{k}]"));
                 string parameters = string.Join(", ", values.Keys.Select(k => $"@{k}"));
-               
+
 
                 string insertSql = $@"
-INSERT OR REPLACE INTO [{tableName}]
-({columns})
-VALUES ({parameters});
-";
+        INSERT OR REPLACE INTO [{tableName}]
+        ({columns})
+        VALUES ({parameters});
+        ";
 
                 using (var tran = conn.BeginTransaction())
                 using (var cmd = new SQLiteCommand(insertSql, conn, tran))
@@ -573,6 +573,56 @@ VALUES ({parameters});
 
     }
 }
+//public void Save<T>(List<T> records)
+//{
+//    string tableName = typeof(T).Name;
+
+//    // 🧱 Get table columns from database schema
+//    var tableColumns = GetTableColumns(tableName);
+//    var props = typeof(T).GetProperties().Where(p => tableColumns.Contains(p.Name)).ToList();
+
+//    foreach (var record in records)
+//    {
+//        var columnNames = new List<string>();
+//        var values = new List<object>();
+
+//        foreach (var prop in props)
+//        {
+//            object value = prop.GetValue(record);
+
+//            // 🧠 If this property is a complex object (e.g., LayerRecord, MaterialRecord)
+//            if (value != null &&
+//                !prop.PropertyType.IsPrimitive &&
+//                prop.PropertyType != typeof(string) &&
+//                !prop.PropertyType.IsEnum)
+//            {
+//                // Try to find an "Id" property inside it
+//                var idProp = prop.PropertyType.GetProperty("Id");
+//                if (idProp != null)
+//                {
+//                    // Replace full object with its Id
+//                    value = idProp.GetValue(value);
+//                }
+//            }
+
+//            columnNames.Add(prop.Name);
+//            values.Add(value ?? DBNull.Value);
+//        }
+
+//        string placeholders = string.Join(",", columnNames.Select(_ => "?"));
+//        string columns = string.Join(",", columnNames);
+
+//        string sql = $"INSERT OR REPLACE INTO {tableName} ({columns}) VALUES ({placeholders})";
+
+//        using (var cmd = new SQLiteCommand(sql, _connection))
+//        {
+//            for (int i = 0; i < values.Count; i++)
+//                cmd.Parameters.AddWithValue($"@p{i}", values[i]);
+
+//            cmd.ExecuteNonQuery();
+//        }
+//    }
+//}
 
 // ✅ SQLite Table Generator (Reflection-based)
 public static class SQLiteTableGenerator

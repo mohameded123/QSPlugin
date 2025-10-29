@@ -1,4 +1,5 @@
 ﻿using System.Collections.Generic;
+using System.Diagnostics;
 using System.Linq;
 
 
@@ -22,7 +23,8 @@ namespace QSPlugin
             {
                 var layer = elem.Layer;
                 elem.Calc = layer.Category.Calculator.Calculate(elem, layer, mainSlab);
-                _dbManager.SaveOrUpdate(elem);
+                Debug.WriteLine($"Calculated Element: {elem.Calc}");
+                //_dbManager.Save(elem);
             }
         }
 

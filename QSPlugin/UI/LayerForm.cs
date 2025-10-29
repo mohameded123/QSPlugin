@@ -73,9 +73,9 @@ namespace QSPlugin
             var x = new LayerRecord
             {
                 Category = (LayerCategory)cbCategory.SelectedItem,
-                Thickness = double.TryParse(txtThickness.Text, out var t) ? t : 0,
+               
                 B = double.TryParse(txtB.Text, out var b) ? b : 0,
-                H = double.TryParse(txtH.Text, out var h) ? h : 0,
+                H_OR_THICKNESS = double.TryParse(txtH.Text, out var h) ? h : 0,
                 IsSlabDeducted = chkIsSlabDeducted.Checked
             };
 
@@ -148,12 +148,11 @@ namespace QSPlugin
                 prop.SetValue(record, value);
             }
             Double t;
-            Double.TryParse(txtThickness.Text, out t);
-            record.Thickness = t;
+            
             Double.TryParse(txtB.Text, out t);
             record.B = t;
             Double.TryParse(txtH.Text, out t);
-            record.H = t;
+            record.H_OR_THICKNESS = t;
 
             // 4️⃣ Regenerate layer name if category exists
             try

@@ -1,4 +1,5 @@
 ﻿using SQLite;
+using System;
 using System.ComponentModel.DataAnnotations.Schema;
 
 namespace QSPlugin
@@ -10,14 +11,11 @@ namespace QSPlugin
         public int Id { get; set; }
         public string Name { get; set; }
         public LayerCategory Category { get; set; }
-        public double Thickness { get; set; }
+       // public double Thickness { get; set; }
         public double B { get; set; }
-        public double H { get; set; }
+        public double H_OR_THICKNESS { get; set; }
         public string AutoCADHandle { get; set; }
         public bool IsSlabDeducted { get; set; } = false;
-
-
-
         public string BuildingName { get; set; } = "rb";
         public string FloorName { get; set; } = "fl1";
         public string QSCategory { get; set; } = "Slabs";
@@ -32,15 +30,32 @@ namespace QSPlugin
             {
                 case "MAIN_SLAB":
                 case "SLAB":
-                    baseName += $"_T{Thickness}cm";
+                    baseName += $"_T{H_OR_THICKNESS}cm";
                     break;
 
                 case "BEAM":
-                    baseName += $"_B{B}x{H}cm";
+                    baseName += $"_B{B}x{H_OR_THICKNESS}cm";
                     break;
             }
             this.Name = SanitizeLayerName(baseName);
             return SanitizeLayerName(baseName);
+        }
+        public static int ExtractIdFromLayerName(string layerName)
+        {
+            if (string.IsNullOrWhiteSpace(layerName))
+                return 0;
+
+            // Find "_ID" in the name
+            int idIndex = layerName.LastIndexOf("_ID", StringComparison.OrdinalIgnoreCase);
+            if (idIndex < 0)
+                return 0; // No "_ID" found
+
+            // Extract the numeric part after "_ID"
+            string idPart = layerName.Substring(idIndex + 3); // skip "_ID"
+            if (int.TryParse(idPart, out int id))
+                return id;
+
+            return 0;
         }
 
         // ✅ Returns name to use in AutoCAD (with ID appended)

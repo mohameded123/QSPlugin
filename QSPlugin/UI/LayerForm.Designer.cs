@@ -7,7 +7,7 @@ namespace QSPlugin
     partial class LayerForm
     {
         private ComboBox cbCategory;
-        private TextBox txtThickness, txtB, txtH;
+        private TextBox  txtB, txtH;
         private Button btnAdd, btnUpdate, btnDelete;
         private ListView listViewLayers;
         private CheckBox chkIsSlabDeducted;
@@ -28,7 +28,7 @@ namespace QSPlugin
         private void InitializeComponent()
         {
             this.cbCategory = new ComboBox();
-            this.txtThickness = new TextBox();
+            
             this.txtB = new TextBox();
             this.txtH = new TextBox();
             this.btnAdd = new Button();
@@ -51,17 +51,14 @@ namespace QSPlugin
             this.cbCategory.Width = 150;
             this.cbCategory.DropDownStyle = ComboBoxStyle.DropDownList;
 
-            Label lblThickness = new Label { Text = "Thickness:", Left = 20, Top = 60, Width = 80 };
-            this.txtThickness.Left = 110;
-            this.txtThickness.Top = 60;
-            this.txtThickness.Width = 100;
+      
 
             Label lblB = new Label { Text = "B:", Left = 20, Top = 100, Width = 80 };
             this.txtB.Left = 110;
             this.txtB.Top = 100;
             this.txtB.Width = 100;
 
-            Label lblH = new Label { Text = "H:", Left = 20, Top = 140, Width = 80 };
+            Label lblH = new Label { Text = "H/THICKNESS:", Left = 20, Top = 140, Width = 80 };
             this.txtH.Left = 110;
             this.txtH.Top = 140;
             this.txtH.Width = 100;
@@ -99,18 +96,11 @@ namespace QSPlugin
             this.listViewLayers.View = View.Details;
             this.listViewLayers.FullRowSelect = true;
             this.listViewLayers.GridLines = true;
-            // Designer-safe columns
-            //this.listViewLayers.Columns.Add("Category", 120);
-            //this.listViewLayers.Columns.Add("Thickness", 100);
-            //this.listViewLayers.Columns.Add("B", 100);
-            //this.listViewLayers.Columns.Add("H", 100);
-            //this.listViewLayers.Columns.Add("Deducted", 100);
-
+  
             // Add controls to form
             this.Controls.Add(lblCategory);
             this.Controls.Add(cbCategory);
-            this.Controls.Add(lblThickness);
-            this.Controls.Add(txtThickness);
+          
             this.Controls.Add(lblB);
             this.Controls.Add(txtB);
             this.Controls.Add(lblH);

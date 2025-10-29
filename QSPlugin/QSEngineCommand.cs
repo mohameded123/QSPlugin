@@ -2,6 +2,7 @@
 using OfficeOpenXml;
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.IO;
 using System.Windows.Forms;
 using Application = Autodesk.AutoCAD.ApplicationServices.Application;
@@ -52,7 +53,6 @@ namespace QSPlugin
             _layerForm.RefreshLayerList(_dbManager.GetAll<LayerRecord>());
 
         }
-
         private void OnAddLayer(object sender, LayerRecord record)
         {
             try
@@ -134,7 +134,6 @@ namespace QSPlugin
                 MessageBox.Show("Extraction failed: " + ex.Message);
             }
         }
-
         private void OnFinishExtraction(object sender, EventArgs e)
         {
             try
@@ -149,23 +148,31 @@ namespace QSPlugin
                 _calcEngine.CalculateAll(_elements);
 
                 foreach (var elem in _elements)
-                    _dbManager.SaveOrUpdate<QSElement>(elem);
+                {
+                    try
+                    {
+                        _dbManager.Save<QSElement>(elem);
+                        Debug.WriteLine("iwas here  after saving qselem");
+                    }catch (System.Exception ee)
+                    {
+                        throw new System.Exception("Error saving element ID " + elem.Id + ": " + ee.Message);
 
-                string path = ExportToExcel(_elements);
+                    }
+                    }
+            string path = ExportToExcel(_elements);
 
-                MessageBox.Show("QS data saved and exported to Excel successfully:\n" + path,
-                    "Success", MessageBoxButtons.OK, MessageBoxIcon.Information);
-            }
+            MessageBox.Show("QS data saved and exported to Excel successfully:\n" + path,
+              "Success", MessageBoxButtons.OK, MessageBoxIcon.Information);
+        }
             catch (System.Exception ex)
             {
                 MessageBox.Show("Error in finishing QS: " + ex.Message);
             }
-        }
+}
 
         // =============================================
         // 🔹 EXPORT TO EXCEL
         // =============================================
-
 
         private string ExportToExcel(List<QSElement> elements)
         {
