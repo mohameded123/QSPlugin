@@ -78,6 +78,8 @@ namespace QSPlugin
                 H_OR_THICKNESS = double.TryParse(txtH.Text, out var h) ? h : 0,
                 IsSlabDeducted = chkIsSlabDeducted.Checked
             };
+            x.is_area_based = chkIsAreaBased.Checked;
+            x.is_multi_line_extraction = chkIsMultiLineExtraction.Checked;
 
             x.GetBaseLayerName();
           Debug.WriteLine("THE LAYER CAT CODE IS HELLO FROM THE UI ======   "+x.Category.Code);
@@ -153,7 +155,8 @@ namespace QSPlugin
             record.B = t;
             Double.TryParse(txtH.Text, out t);
             record.H_OR_THICKNESS = t;
-
+            record.is_area_based = chkIsAreaBased.Checked;
+            record.is_multi_line_extraction = chkIsMultiLineExtraction.Checked;
             // 4️⃣ Regenerate layer name if category exists
             try
             {

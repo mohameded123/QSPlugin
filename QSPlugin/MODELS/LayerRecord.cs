@@ -20,7 +20,8 @@ namespace QSPlugin
         public string FloorName { get; set; } = "fl1";
         public string QSCategory { get; set; } = "Slabs";
         public QSUnit Unit { get; set; } = QSUnit.m3;
-
+        public bool is_area_based { get; set; } = true; // default to area-based calculation to  extract area
+        public bool is_multi_line_extraction { get; set; } = false; // default to single line extraction
         // ✅ Returns a clean base name (no ID suffix)
         public string GetBaseLayerName()
         {

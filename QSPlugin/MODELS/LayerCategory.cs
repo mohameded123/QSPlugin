@@ -10,6 +10,7 @@ namespace QSPlugin
         public string Code { get; set; }
         public string Group { get; set; } // optional, for grouping later (e.g. "Structure")
         public IQSCalculator Calculator { get; }
+        
         public LayerCategory(string name, string code = null, IQSCalculator calculator = null)
         {
             Name = name;
@@ -104,7 +105,6 @@ namespace QSPlugin
             return elem.Length * elem.Width * elem.Height;
         }
     }
-
     public class BeamCalculator : IQSCalculator
     {
         public double Calculate(QSElement elem, LayerRecord layer, LayerRecord mainSlab)
