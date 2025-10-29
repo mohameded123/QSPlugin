@@ -25,6 +25,7 @@ namespace QSPlugin
         public override int GetHashCode()
             => Code.ToLowerInvariant().GetHashCode();
 
+     
         public void GenerateLayerName(LayerRecord record)
         {
             string name = string.Empty;
@@ -45,13 +46,7 @@ namespace QSPlugin
                     break;
             }
 
-            // ✅ Append record ID if available
-            if (record.Id != null && !string.IsNullOrEmpty(record.Id.ToString()))
-            {
-                name += $"_{record.Id}";
-            }
-
-            // ✅ Sanitize: replace invalid characters
+            // sanitize: replace invalid characters
             name = name.Replace(" ", "_")
                        .Replace("/", "_")
                        .Replace("\\", "_")
@@ -64,6 +59,7 @@ namespace QSPlugin
 
             record.Name = name;
         }
+      
 
     }
     public static class CategoryRegistry

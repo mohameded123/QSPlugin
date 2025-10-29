@@ -23,47 +23,46 @@ namespace QSPlugin
         public string QSCategory { get; set; } = "Slabs";
         public QSUnit Unit { get; set; } = QSUnit.m3;
 
+        // ✅ Returns a clean base name (no ID suffix)
+        public string GetBaseLayerName()
+        {
+            string baseName = Category?.Code ?? "UNKNOWN";
 
-        //public void Idcreation()
-        //{
-        //    Id = Name + Category.ToString() + Thickness.ToString() + B.ToString() + H.ToString()+BuildingName+FloorName+QSCategory;
+            switch (Category?.Code)
+            {
+                case "MAIN_SLAB":
+                case "SLAB":
+                    baseName += $"_T{Thickness}cm";
+                    break;
 
-        //}
-        //public enum building
-        //{
-        //    BuildingA,
-        //    BuildingB,
-        //    BuildingC
-        //}
+                case "BEAM":
+                    baseName += $"_B{B}x{H}cm";
+                    break;
+            }
+            this.Name = SanitizeLayerName(baseName);
+            return SanitizeLayerName(baseName);
+        }
+
+        // ✅ Returns name to use in AutoCAD (with ID appended)
+        public string GetExportLayerNameWithId()
+        {
+            return $"{GetBaseLayerName()}_ID{Id}";
+        }
+
+        // ✅ Removes invalid AutoCAD characters
+        private string SanitizeLayerName(string name)
+        {
+            return name
+                .Replace(" ", "_")
+                .Replace("/", "_")
+                .Replace("\\", "_")
+                .Replace(":", "_")
+                .Replace("*", "_")
+                .Replace("?", "_")
+                .Replace("<", "_")
+                .Replace(">", "_")
+                .Replace("|", "_");
+        }
 
     }
-
-    //public class LayerRecordDB
-    //{
-    //    [PrimaryKey]
-    //    public string Name { get; set; }
-    //    public string Category { get; set; }
-    //    public double Thickness { get; set; }
-    //    public double B { get; set; }
-    //    public double H { get; set; }
-    //    public string AutoCADHandle { get; set; }
-
-    //    public LayerRecord ToLayerRecord()
-    //    {
-    //        LayerCategory category;
-    //        if (!System.Enum.TryParse(Category, out category))
-    //            category = LayerCategory.Slab;
-
-    //        return new LayerRecord
-    //        {
-
-    //            Name = Name,
-    //            Category = category,
-    //            Thickness = Thickness,
-    //            B = B,
-    //            H = H , 
-    //             AutoCADHandle = AutoCADHandle
-    //        };
-    //    }
-    //}
 }

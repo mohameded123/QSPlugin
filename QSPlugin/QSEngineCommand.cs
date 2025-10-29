@@ -57,8 +57,8 @@ namespace QSPlugin
         {
             try
             {
-                _layerManager.add_layer(record);
-                _dbManager.Save<LayerRecord>(record);
+                _layerManager.AddLayer(record);
+                //_dbManager.Save<LayerRecord>(record);
                 _layerForm.RefreshLayerList(_dbManager.GetAll<LayerRecord>());
             }
             catch (System.Exception ex)

@@ -43,7 +43,12 @@ namespace QSPlugin
                     if (ent == null) continue;
 
                     // Validate layer
-                    LayerRecord layerRecord = layers.FirstOrDefault(l => l.Name == ent.Layer);
+                    //LayerRecord layerRecord = layers.FirstOrDefault(l => l.Name == ent.Layer);
+
+                    string layerName = ent.Layer;
+                    int id = ParseLayerId(layerName);
+                    LayerRecord layerRecord = layers.FirstOrDefault(l => l.Id == id);
+
                     if (layerRecord == null)
                     {
                         ed.WriteMessage($"\nLayer '{ent.Layer}' not found in database. Skipped.");
@@ -60,10 +65,6 @@ namespace QSPlugin
                         Id = $"{ent.Layer}_{count}",
                         Layer = layerRecord,
                         AutoCADHandle = ent.Handle.ToString(),
-                        //BuildingName = "DefaultBuilding",
-                        //FloorName = "DefaultFloor",
-                        //QSCategory = layerRecord.Category.ToString(),
-                        //Unit = QSUnit.m3 // default, can be updated later
                     };
 
                     // Apply logic from your prompt:
@@ -81,6 +82,12 @@ namespace QSPlugin
 
             ed.WriteMessage($"\nExtracted {elements.Count} QS Elements.");
             return elements;
+        }
+
+        private int ParseLayerId(string layerName)
+        {
+            var match = System.Text.RegularExpressions.Regex.Match(layerName, @"_ID(\d+)$");
+            return match.Success ? int.Parse(match.Groups[1].Value) : -1;
         }
 
         private double GetEntityLength(Entity ent)
@@ -101,13 +108,6 @@ namespace QSPlugin
         {
             if (ent is Polyline pline && pline.Closed)
                 return pline.Area;
-
-            //if (ent is Region region)
-            //{
-            //    using (var props = region.GetAreaProp(null))
-            //        return props.Area;
-            //}
-
             return 0;
         }
     }

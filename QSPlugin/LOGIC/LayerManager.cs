@@ -1,6 +1,8 @@
 ﻿using Autodesk.AutoCAD.ApplicationServices;
 using Autodesk.AutoCAD.DatabaseServices;
 using System;
+using System.Diagnostics;
+using System.Linq;
 
 namespace QSPlugin
 {
@@ -28,216 +30,145 @@ namespace QSPlugin
         //            return 8;
         //    }
         //}
-        public LayerManager(DatabaseManager _dbManager)
+        
+    
+            private readonly DatabaseManager _dbManager;
+
+            public LayerManager(DatabaseManager dbManager)
+            {
+                _dbManager = dbManager;
+                
+            }
+        public void AddLayer(LayerRecord record)
         {
-            var layers = _dbManager.GetAll<LayerRecord>();
+
+            // Step 1️⃣ — If the record is new, save it to the DB first
+            if (record.Id == 0)
+            {
+               
+                
+                _dbManager.Save(record);
+                // get the last inserted record ID
+                record.Id = _dbManager.GetAll<LayerRecord>().Last().Id;
+               // Debug.WriteLine("ksom 7 yaty           " + record.Name);
+            }
+
+            // Step 2️⃣ — Generate the final AutoCAD layer name including ID
+            string finalLayerName = record.GetExportLayerNameWithId();
+            
+
+            // Step 3️⃣ — Open AutoCAD and create the layer if it doesn’t exist
             var doc = Application.DocumentManager.MdiActiveDocument;
             var db = doc.Database;
 
             using (DocumentLock docLock = doc.LockDocument())
+            using (var tr = db.TransactionManager.StartTransaction())
             {
-                using (var tr = db.TransactionManager.StartTransaction())
+                var lt = (LayerTable)tr.GetObject(db.LayerTableId, OpenMode.ForRead);
+
+                if (!lt.Has(finalLayerName))
                 {
-                    var lt = (LayerTable)tr.GetObject(db.LayerTableId, OpenMode.ForRead);
-                    foreach (var layer in layers)
+                    lt.UpgradeOpen();
+
+                    var newLayer = new LayerTableRecord
                     {
-                        bool layerExists = false;
+                        Name = finalLayerName
+                    };
 
-                        // 1. Check by stored handle (if exists)
-                        if (!string.IsNullOrEmpty(layer.AutoCADHandle))
-                        {
-                            try
-                            {
-                                Handle handle = new Handle(Convert.ToInt64(layer.AutoCADHandle, 16));
-                                ObjectId id = db.GetObjectId(false, handle, 0);
+                    lt.Add(newLayer);
+                    tr.AddNewlyCreatedDBObject(newLayer, true);
 
-                                if (id != ObjectId.Null && id.IsValid)
-                                {
-                                    layerExists = true;
-                                    continue; // Layer found by handle, skip creation
-                                }
-                            }
-                            catch
-                            {
-                                // Handle parsing error or invalid handle
-                                layerExists = false;
-                            }
-                        }
-
-                        // 2. If not found by handle, check by layer name
-                        if (!layerExists)
-                        {
-                            if (lt.Has(layer.Name))
-                            {
-                                layerExists = true;
-
-                                // Update AutoCADHandle in database if missing
-                                ObjectId existingId = lt[layer.Name];
-                                using (LayerTableRecord existingLayer = tr.GetObject(existingId, OpenMode.ForRead) as LayerTableRecord)
-                                {
-                                    if (existingLayer != null && string.IsNullOrEmpty(layer.AutoCADHandle))
-                                    {
-                                        layer.AutoCADHandle = existingLayer.Handle.ToString();
-                                        _dbManager.SaveOrUpdate<LayerRecord>(layer);
-                                    }
-                                }
-                                continue; // Layer found by name, skip creation
-                            }
-                        }
-
-                        // 3. If still not found, create a new layer
-                        if (!layerExists)
-                        {
-                            if (!lt.IsWriteEnabled)
-                                lt.UpgradeOpen();
-
-                            var newLayer = new LayerTableRecord
-                            {
-                                Name = layer.Name
-                            };
-
-                            // Add new layer to AutoCAD
-                            ObjectId newLayerId = lt.Add(newLayer);
-                            tr.AddNewlyCreatedDBObject(newLayer, true);
-
-                            // Save the handle to the database layer record
-                            layer.AutoCADHandle = newLayer.Handle.ToString();
-                            _dbManager.SaveOrUpdate<LayerRecord>(layer);
-                        }
-                    }
-
-                    tr.Commit();
-
+                    // Step 4️⃣ — Store the handle
+                    record.AutoCADHandle = newLayer.Handle.ToString();
                 }
-            }
-
-        }
-
-        public void add_layer(LayerRecord record)
-        {
-            //usedColorIndex = 0;
-            //Document doc = Application.DocumentManager.MdiActiveDocument;
-            //Database db = doc.Database;
-
-            //using (Transaction tr = db.TransactionManager.StartTransaction())
-            //{
-            //    LayerTable lt = (LayerTable)tr.GetObject(db.LayerTableId, OpenMode.ForRead);
-            //    if (!lt.Has(layerName))
-            //    {
-            //        lt.UpgradeOpen();
-            //        LayerTableRecord ltr = new LayerTableRecord();
-            //        ltr.Name = layerName;
-            //        ltr.Color = Color.FromColorIndex(ColorMethod.ByAci, GetColorIndexForCategory(category));
-            //        lt.Add(ltr);
-            //        tr.AddNewlyCreatedDBObject(ltr, true);
-            //        usedColorIndex = GetColorIndexForCategory(category);
-            //    }
-            //    else
-            //    {
-            //        LayerTableRecord existing = (LayerTableRecord)tr.GetObject(lt[layerName], OpenMode.ForRead);
-            //        usedColorIndex = existing.Color.ColorIndex;
-            //    }
-
-            //    tr.Commit();
-            //}
-
-
-            var doc = Application.DocumentManager.MdiActiveDocument;
-            var db = doc.Database;
-            using (DocumentLock docLock = doc.LockDocument())
-            {
-                using (var tr = db.TransactionManager.StartTransaction())
+                else
                 {
-                    var lt = (LayerTable)tr.GetObject(db.LayerTableId, OpenMode.ForRead);
-
-
-                    if (!lt.Has(record.Name))
-                    {
-                        lt.UpgradeOpen();
-                        var newLayer = new LayerTableRecord
-                        {
-                            Name = record.Name
-                        };
-                        lt.Add(newLayer);
-
-                        tr.AddNewlyCreatedDBObject(newLayer, true);
-                        record.AutoCADHandle = lt[record.Name].Handle.ToString();
-                    }
-
-
-                    tr.Commit();
-
+                    // Layer already exists — get handle
+                    record.AutoCADHandle = lt[finalLayerName].Handle.ToString();
                 }
+
+                tr.Commit();
             }
-
+            Debug.WriteLine("HELLO FROM ADD LAYER  THIS IS BEFORE UPDATE  THE LAYR CAT CODE IS  :        " + record.Category.Code);
+            // Step 5️⃣ — Update DB with handle and name
+            _dbManager.Update(record);
         }
-
-        //public void SetCurrentLayer(string layerName)
-        //{
-        //    Document doc = Application.DocumentManager.MdiActiveDocument;
-        //    Database db = doc.Database;
-
-        //    using (Transaction tr = db.TransactionManager.StartTransaction())
-        //    {
-        //        LayerTable lt = (LayerTable)tr.GetObject(db.LayerTableId, OpenMode.ForRead);
-        //        if (lt.Has(layerName))
-        //        {
-        //            db.Clayer = lt[layerName];
-        //        }
-        //        tr.Commit();
-        //    }
-        //}
-
         public string RenameLayerRobust(LayerRecord record)
         {
+            Debug.WriteLine($"fk my lifw    {record.Name}");
             Document doc = Application.DocumentManager.MdiActiveDocument;
             Database db = doc.Database;
+
             using (DocumentLock docLock = doc.LockDocument())
+            using (Transaction tr = db.TransactionManager.StartTransaction())
             {
-                using (Transaction tr = db.TransactionManager.StartTransaction())
+                LayerTable lt = (LayerTable)tr.GetObject(db.LayerTableId, OpenMode.ForRead);
+
+                ObjectId layerId = ObjectId.Null;
+
+                // 1️⃣ Try by handle first
+                if (!string.IsNullOrEmpty(record.AutoCADHandle))
                 {
-                    LayerTable lt = (LayerTable)tr.GetObject(db.LayerTableId, OpenMode.ForRead);
-
-                    if (string.IsNullOrEmpty(record.AutoCADHandle))
-                        return null;
-
-                    // Parse the stored handle
-                    Handle handle = new Handle(Convert.ToInt64(record.AutoCADHandle, 16));
-                    ObjectId layerId = db.GetObjectId(false, handle, 0);
-
-                    if (layerId == ObjectId.Null)
-                        return null;
-
-                    LayerTableRecord lyr = tr.GetObject(layerId, OpenMode.ForWrite) as LayerTableRecord;
-                    if (lyr == null)
-                        return null;
-
-                    string oldName = lyr.Name;
-                    string newNameBase = record.Name;
-
-                    if (string.Equals(oldName, newNameBase, StringComparison.Ordinal))
-                        return oldName;
-
-                    string candidate = newNameBase;
-                    int suffix = 1;
-                    while (lt.Has(candidate))
+                    try
                     {
-                        candidate = $"{newNameBase}_{suffix}";
-                        suffix++;
-                        if (suffix > 1000)
-                            break;
+                        Handle handle = new Handle(Convert.ToInt64(record.AutoCADHandle, 16));
+                        layerId = db.GetObjectId(false, handle, 0);
                     }
-
-                    if (lt.Has(candidate))
-                        return null;
-
-                    lyr.Name = candidate;
-                    tr.Commit();
-
-                    return candidate;
+                    catch
+                    {
+                        layerId = ObjectId.Null;
+                    }
                 }
+
+                // 2️⃣ If not found, try by name (with ID suffix)
+                if (layerId == ObjectId.Null)
+                {
+                    string layerName =record.GetExportLayerNameWithId();
+                    if (lt.Has(layerName))
+                        layerId = lt[layerName];
+                    else
+                        return null; // no match found
+                }
+
+                // 3️⃣ Open layer for write
+                LayerTableRecord lyr = tr.GetObject(layerId, OpenMode.ForWrite) as LayerTableRecord;
+                if (lyr == null)
+                    return null;
+
+                string oldName = lyr.Name;
+
+                // 4️⃣ Build new name using consistent format
+                string newNameBase = record.GetExportLayerNameWithId();
+
+                if (string.Equals(oldName, newNameBase, StringComparison.Ordinal))
+                    return oldName; // no rename needed
+
+                // 5️⃣ Ensure uniqueness (avoid collision)
+                string candidate = newNameBase;
+                int suffix = 1;
+                while (lt.Has(candidate))
+                {
+                    candidate = $"{newNameBase}_{suffix}";
+                    suffix++;
+                    if (suffix > 1000)
+                        break;
+                }
+
+                if (lt.Has(candidate))
+                    return null; // failed to find unique name
+
+                // 6️⃣ Rename
+                lyr.Name = candidate;
+                tr.Commit();
+
+                // 7️⃣ Update DB
+              //  record.Name = candidate;
+               // _dbManager.Update(record);
+
+                return candidate;
             }
         }
+
         public bool DeleteLayer(LayerRecord record, out string failReason)
         {
             failReason = null;
@@ -245,48 +176,67 @@ namespace QSPlugin
             Document doc = Application.DocumentManager.MdiActiveDocument;
             Database db = doc.Database;
 
-            if (string.IsNullOrEmpty(record.AutoCADHandle))
-            {
-                failReason = "Invalid or missing AutoCAD handle.";
-                return false;
-            }
-
             try
             {
                 using (DocumentLock docLock = doc.LockDocument())
+                using (Transaction tr = db.TransactionManager.StartTransaction())
                 {
-                    using (Transaction tr = db.TransactionManager.StartTransaction())
-                    {
-                        // Parse handle from hex string
-                        Handle handle = new Handle(Convert.ToInt64(record.AutoCADHandle, 16));
-                        ObjectId layerId = db.GetObjectId(false, handle, 0);
+                    LayerTable lt = (LayerTable)tr.GetObject(db.LayerTableId, OpenMode.ForRead);
 
-                        if (layerId == ObjectId.Null)
+                    ObjectId layerId = ObjectId.Null;
+
+                    // 1️⃣ Try to find by AutoCAD handle first
+                    if (!string.IsNullOrEmpty(record.AutoCADHandle))
+                    {
+                        try
+                        {
+                            Handle handle = new Handle(Convert.ToInt64(record.AutoCADHandle, 16));
+                            layerId = db.GetObjectId(false, handle, 0);
+                        }
+                        catch
+                        {
+                            // invalid handle string
+                            layerId = ObjectId.Null;
+                        }
+                    }
+
+                    // 2️⃣ If not found, try by layer name (with ID suffix)
+                    if (layerId == ObjectId.Null)
+                    {
+                        string layerName = record.GetExportLayerNameWithId();
+                        if (lt.Has(layerName))
+                            layerId = lt[layerName];
+                        else
                         {
                             failReason = "Layer not found in drawing.";
                             return false;
                         }
-
-                        LayerTableRecord lyr = tr.GetObject(layerId, OpenMode.ForWrite) as LayerTableRecord;
-                        if (lyr == null)
-                        {
-                            failReason = "Layer not found or invalid.";
-                            return false;
-                        }
-
-                        // Prevent deleting the current layer
-                        if (db.Clayer == layerId)
-                        {
-                            failReason = "Layer is current. Change current layer before deleting.";
-                            return false;
-                        }
-
-                        // Attempt to erase
-                        lyr.Erase();
-                        tr.Commit();
-                        return true;
                     }
+
+                    // 3️⃣ Get layer and validate
+                    LayerTableRecord lyr = tr.GetObject(layerId, OpenMode.ForWrite) as LayerTableRecord;
+                    if (lyr == null)
+                    {
+                        failReason = "Layer not found or invalid.";
+                        return false;
+                    }
+
+                    // Prevent deleting the current layer
+                    if (db.Clayer == layerId)
+                    {
+                        failReason = "Layer is current. Change current layer before deleting.";
+                        return false;
+                    }
+
+                    // 4️⃣ Erase from AutoCAD
+                    lyr.Erase();
+                    tr.Commit();
                 }
+
+                //// 5️⃣ Remove from DB after successful deletion from AutoCAD
+                //_dbManager.Delete<LayerRecord>(record);
+
+                return true;
             }
             catch (Autodesk.AutoCAD.Runtime.Exception ex)
             {
@@ -299,6 +249,7 @@ namespace QSPlugin
                 return false;
             }
         }
+
 
     }
 }

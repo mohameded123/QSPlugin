@@ -6,6 +6,7 @@ using System.IO;
 using System.Linq;
 using System.Reflection;
 using System.Text;
+using System.Windows.Forms;
 
 namespace QSPlugin
 {
@@ -364,7 +365,7 @@ namespace QSPlugin
                     else
                         cmd.Parameters.AddWithValue("@Id", finalId);
 
-                    Debug.WriteLine($"🗑 Deleting record from {type.Name} (Id={idValue}, Type={idValue?.GetType().Name})");
+                  //  Debug.WriteLine($"🗑 Deleting record from {type.Name} (Id={idValue}, Type={idValue?.GetType().Name})");
 
                     int rows = cmd.ExecuteNonQuery();
 
@@ -423,31 +424,6 @@ namespace QSPlugin
                 return null;
             }
         }
-        //private object ConvertIdToComparableValue(object idValue, Type propertyType)
-        //{
-        //    if (idValue == null) return null;
-
-        //    Type baseType = Nullable.GetUnderlyingType(propertyType) ?? propertyType;
-
-        //    try
-        //    {
-        //        if (baseType == typeof(int))
-        //            return Convert.ToInt32(idValue);
-        //        if (baseType == typeof(long))
-        //            return Convert.ToInt64(idValue);
-        //        if (baseType == typeof(Guid))
-        //            return Guid.Parse(idValue.ToString());
-        //        if (baseType == typeof(string))
-        //            return idValue.ToString();
-        //    }
-        //    catch
-        //    {
-        //        return null;
-        //    }
-
-        //    return null;
-        //}
-
 
         // ✅ Generic Replace (insert or update even without Id)
         public void Save<T>(T obj)
@@ -484,9 +460,18 @@ namespace QSPlugin
                         values[prop.Name] = val.ToString();
                     }
                     // 🔸 Handle relationships: LayerCategory, or other complex objects
+                    // 🔹 Handle LayerCategory directly
+                    if (val is LayerCategory cat)
+                    {
+                        values[prop.Name] = cat.Code; // store only the code
+
+                       // Debug.WriteLine("THE values[prop.Name] CODE IS ======   " + values[prop.Name]);
+                        continue;
+                    }
+
+                    // 🔹 Handle complex objects and relationships
                     else if (!propType.IsPrimitive && propType != typeof(string) && propType != typeof(DateTime) && !propType.IsValueType)
                     {
-                        // Example: LayerCategory, another entity, etc.
                         var fkProp = propType.GetProperty("Id");
 
                         if (fkProp != null)
@@ -494,24 +479,15 @@ namespace QSPlugin
                             object fkValue = fkProp.GetValue(val);
                             if (fkValue == null || fkValue.Equals(0))
                             {
-                                // Recursive save for related entity (if not saved yet)
                                 Save(val);
                                 fkValue = fkProp.GetValue(val);
                             }
-
-                            // Save foreign key as reference
                             values[prop.Name + "Id"] = fkValue;
                         }
                         else
                         {
-                            if(prop.PropertyType==typeof(LayerCategory))
-                            {
-                                var cat = val as LayerCategory;
-                                values[prop.Name] = cat?.Code;  // store only the code
-
-                            }
-                            // If no Id (not an entity), serialize to JSON
-                            //values[prop.Name] = Newtonsoft.Json.JsonConvert.SerializeObject(val);
+                            // If no Id, serialize to JSON or skip
+                            values[prop.Name] = Newtonsoft.Json.JsonConvert.SerializeObject(val);
                         }
                     }
                     else
@@ -550,6 +526,7 @@ namespace QSPlugin
                 // 🔹 Build dynamic INSERT statement
                 string columns = string.Join(", ", values.Keys.Select(k => $"[{k}]"));
                 string parameters = string.Join(", ", values.Keys.Select(k => $"@{k}"));
+               
 
                 string insertSql = $@"
 INSERT OR REPLACE INTO [{tableName}]

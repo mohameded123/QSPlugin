@@ -24,7 +24,6 @@ namespace QSPlugin
         {
             if (LicenseManager.UsageMode == LicenseUsageMode.Designtime)
                 return;
-
             try
             {
                 cbCategory.DataSource = CategoryRegistry.GetAll();
@@ -35,7 +34,6 @@ namespace QSPlugin
             {
                 cbCategory.DataSource = null;
             }
-
             // reflect LayerRecord properties
             var T = typeof(LayerRecord);
             _layerProps = T.GetProperties(BindingFlags.Public | BindingFlags.Instance);
@@ -81,7 +79,8 @@ namespace QSPlugin
                 IsSlabDeducted = chkIsSlabDeducted.Checked
             };
 
-            x.Category.GenerateLayerName(x);
+            x.GetBaseLayerName();
+          Debug.WriteLine("THE LAYER CAT CODE IS HELLO FROM THE UI ======   "+x.Category.Code);
             return x;
         }
         private LayerRecord DeleteOrUpdateHelper()
@@ -127,19 +126,25 @@ namespace QSPlugin
                     try
                     {
                         if (targetType.IsEnum)
-                            value = Enum.Parse(targetType, listValue);
-                        else if (targetType == typeof(LayerCategory))
                         {
-                            value = CategoryRegistry.Get(listValue);
-
+                            value = Enum.Parse(targetType, listValue);
+                        }
+                        else if (targetType == typeof(LayerCategory))
+                        {                 
+                            var cat = CategoryRegistry.Get(listValue);
+                            value = cat; // assign the LayerCategory object itself
                         }
                         else
+                        {
                             value = Convert.ChangeType(listValue, targetType);
+                        }
                     }
-                    catch {
-                        throw new Exception("sdsdsds");
+                    catch (Exception ex)
+                    {   
                     }
                 }
+
+                prop.SetValue(record, value);
                 prop.SetValue(record, value);
             }
             Double t;
@@ -153,7 +158,8 @@ namespace QSPlugin
             // 4️⃣ Regenerate layer name if category exists
             try
             {
-                record.Category.GenerateLayerName(record);
+                record.GetBaseLayerName(); 
+                
             }
             catch { }
 
@@ -172,7 +178,10 @@ namespace QSPlugin
                 foreach (var prop in _layerProps)
                 {
                     object val = prop.GetValue(layer);
-                    values.Add(val != null ? val.ToString() : "");
+                    if(prop.PropertyType == typeof(LayerCategory))
+                         values.Add(val != null ? (val as LayerCategory).Code : "");
+                    else
+                        values.Add(val != null ? val.ToString() : "");
                 }
 
                 var item = new ListViewItem(values[0]);
