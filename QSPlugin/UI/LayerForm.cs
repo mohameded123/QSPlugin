@@ -73,16 +73,16 @@ namespace QSPlugin
             var x = new LayerRecord
             {
                 Category = (LayerCategory)cbCategory.SelectedItem,
-               
+
                 B = double.TryParse(txtB.Text, out var b) ? b : 0,
                 H_OR_THICKNESS = double.TryParse(txtH.Text, out var h) ? h : 0,
                 IsSlabDeducted = chkIsSlabDeducted.Checked
             };
             x.is_area_based = chkIsAreaBased.Checked;
             x.is_multi_line_extraction = chkIsMultiLineExtraction.Checked;
-
+            x.is_subtract = chkis_add_or_subtract.Checked;
             x.GetBaseLayerName();
-          Debug.WriteLine("THE LAYER CAT CODE IS HELLO FROM THE UI ======   "+x.Category.Code);
+            Debug.WriteLine("THE LAYER CAT CODE IS HELLO FROM THE UI ======   " + x.Category.Code);
             return x;
         }
         private LayerRecord DeleteOrUpdateHelper()
@@ -132,7 +132,7 @@ namespace QSPlugin
                             value = Enum.Parse(targetType, listValue);
                         }
                         else if (targetType == typeof(LayerCategory))
-                        {                 
+                        {
                             var cat = CategoryRegistry.Get(listValue);
                             value = cat; // assign the LayerCategory object itself
                         }
@@ -142,7 +142,7 @@ namespace QSPlugin
                         }
                     }
                     catch (Exception ex)
-                    {   
+                    {
                     }
                 }
 
@@ -150,18 +150,20 @@ namespace QSPlugin
                 prop.SetValue(record, value);
             }
             Double t;
-            
+
             Double.TryParse(txtB.Text, out t);
             record.B = t;
             Double.TryParse(txtH.Text, out t);
             record.H_OR_THICKNESS = t;
             record.is_area_based = chkIsAreaBased.Checked;
             record.is_multi_line_extraction = chkIsMultiLineExtraction.Checked;
+            record.is_subtract = chkis_add_or_subtract.Checked;
+
             // 4️⃣ Regenerate layer name if category exists
             try
             {
-                record.GetBaseLayerName(); 
-                
+                record.GetBaseLayerName();
+
             }
             catch { }
 
@@ -180,8 +182,8 @@ namespace QSPlugin
                 foreach (var prop in _layerProps)
                 {
                     object val = prop.GetValue(layer);
-                    if(prop.PropertyType == typeof(LayerCategory))
-                         values.Add(val != null ? (val as LayerCategory).Code : "");
+                    if (prop.PropertyType == typeof(LayerCategory))
+                        values.Add(val != null ? (val as LayerCategory).Code : "");
                     else
                         values.Add(val != null ? val.ToString() : "");
                 }

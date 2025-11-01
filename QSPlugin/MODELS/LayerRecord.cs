@@ -1,4 +1,5 @@
-﻿using SQLite;
+﻿using QSPlugin.LOGIC;
+using SQLite;
 using System;
 using System.ComponentModel.DataAnnotations.Schema;
 
@@ -11,18 +12,33 @@ namespace QSPlugin
         public int Id { get; set; }
         public string Name { get; set; }
         public LayerCategory Category { get; set; }
-       // public double Thickness { get; set; }
+        // public double Thickness { get; set; }
         public double B { get; set; }
         public double H_OR_THICKNESS { get; set; }
         public string AutoCADHandle { get; set; }
         public bool IsSlabDeducted { get; set; } = false;
-        public string BuildingName { get; set; } = "rb";
-        public string FloorName { get; set; } = "fl1";
+        public String Building { get; set; }
+        public String FloorName { get; set; }
         public string QSCategory { get; set; } = "Slabs";
         public QSUnit Unit { get; set; } = QSUnit.m3;
+
+        public double from_level { get; set; }
+        public double to_level { get; set; }
+        public string Description { get; set; }
+
+        public bool is_aheight_element { get; set; } = false;
+        public bool is_subtract { get; set; } = false; // default to area-based calculation to  extract area
         public bool is_area_based { get; set; } = true; // default to area-based calculation to  extract area
         public bool is_multi_line_extraction { get; set; } = false; // default to single line extraction
         // ✅ Returns a clean base name (no ID suffix)
+        //public LayerRecord(Building b, Level l)
+        //{
+        //    Building = b;
+        //    if (l == null)
+        //        FloorName = Building.Levels[0];
+        //    else
+        //        FloorName = l;
+        //}
         public string GetBaseLayerName()
         {
             string baseName = Category?.Code ?? "UNKNOWN";

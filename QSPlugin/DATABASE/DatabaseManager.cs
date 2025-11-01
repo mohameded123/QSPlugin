@@ -1,12 +1,11 @@
 ﻿using System;
+using System.Collections;
 using System.Collections.Generic;
 using System.Data.SQLite;
-using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Reflection;
 using System.Text;
-using System.Windows.Forms;
 
 namespace QSPlugin
 {
@@ -138,7 +137,79 @@ namespace QSPlugin
         }
 
 
-        // ✅ Generic Get All
+        //// ✅ Generic Get All
+        //public List<T> GetAll<T>() where T : new()
+        //{
+        //    var result = new List<T>();
+
+        //    using (var conn = new SQLiteConnection(_connectionString))
+        //    {
+        //        conn.Open();
+
+        //        string tableName = typeof(T).Name;
+        //        string query = $"SELECT * FROM [{tableName}]";
+
+        //        using (var cmd = new SQLiteCommand(query, conn))
+        //        using (var reader = cmd.ExecuteReader())
+        //        {
+        //            var props = typeof(T).GetProperties(BindingFlags.Public | BindingFlags.Instance);
+
+        //            while (reader.Read())
+        //            {
+        //                var obj = new T();
+
+        //                foreach (var prop in props)
+        //                {
+        //                    string columnName = prop.Name;
+
+        //                    // 🔹 Relationship columns are stored as ForeignKeyId
+        //                    if (!ColumnExists(reader, columnName))
+        //                    {
+        //                        var fkColumn = columnName + "Id";
+        //                        if (ColumnExists(reader, fkColumn))
+        //                            columnName = fkColumn;
+        //                        else
+        //                            continue;
+        //                    }
+
+        //                    object rawValue = reader[columnName];
+        //                    if (rawValue == DBNull.Value) continue;
+
+        //                    Type propType = Nullable.GetUnderlyingType(prop.PropertyType) ?? prop.PropertyType;
+
+        //                    // 🔸 If this is a foreign key, load related entity
+        //                    if (columnName.EndsWith("Id") && !propType.IsPrimitive && propType != typeof(string))
+        //                    {
+        //                        long fkValue = Convert.ToInt64(rawValue);
+        //                        var relatedEntity = LoadById(propType, fkValue, conn);
+        //                        prop.SetValue(obj, relatedEntity);
+        //                    }
+        //                    // 🔸 If enum
+        //                    else if (propType.IsEnum)
+        //                    {
+        //                        prop.SetValue(obj, Enum.Parse(propType, rawValue.ToString()));
+        //                    }
+        //                    // 🔸 Regular property
+        //                    else if (propType == typeof(LayerCategory))
+        //                    {
+        //                        var cat = CategoryRegistry.Get(rawValue as string);
+        //                        prop.SetValue(obj, cat);
+
+        //                    }
+        //                    else
+        //                    {
+        //                        object value = Convert.ChangeType(rawValue, propType);
+        //                        prop.SetValue(obj, value);
+        //                    }
+        //                }
+
+        //                result.Add(obj);
+        //            }
+        //        }
+        //    }
+
+        //    return result;
+        //}
         public List<T> GetAll<T>() where T : new()
         {
             var result = new List<T>();
@@ -163,7 +234,6 @@ namespace QSPlugin
                         {
                             string columnName = prop.Name;
 
-                            // 🔹 Relationship columns are stored as ForeignKeyId
                             if (!ColumnExists(reader, columnName))
                             {
                                 var fkColumn = columnName + "Id";
@@ -178,25 +248,25 @@ namespace QSPlugin
 
                             Type propType = Nullable.GetUnderlyingType(prop.PropertyType) ?? prop.PropertyType;
 
-                            // 🔸 If this is a foreign key, load related entity
+                            // 🔹 Handle foreign key (1:1)
                             if (columnName.EndsWith("Id") && !propType.IsPrimitive && propType != typeof(string))
                             {
                                 long fkValue = Convert.ToInt64(rawValue);
                                 var relatedEntity = LoadById(propType, fkValue, conn);
                                 prop.SetValue(obj, relatedEntity);
                             }
-                            // 🔸 If enum
+                            // 🔹 Handle Enum
                             else if (propType.IsEnum)
                             {
                                 prop.SetValue(obj, Enum.Parse(propType, rawValue.ToString()));
                             }
-                            // 🔸 Regular property
-                            else if (propType== typeof(LayerCategory))
+                            // 🔹 Handle LayerCategory
+                            else if (propType == typeof(LayerCategory))
                             {
                                 var cat = CategoryRegistry.Get(rawValue as string);
                                 prop.SetValue(obj, cat);
-
                             }
+                            // 🔹 Regular scalar property
                             else
                             {
                                 object value = Convert.ChangeType(rawValue, propType);
@@ -207,10 +277,110 @@ namespace QSPlugin
                         result.Add(obj);
                     }
                 }
+
+                // ✅ After parent load → load child collections
+                foreach (var parent in result)
+                {
+                    var parentType = typeof(T);
+                    var parentProps = parentType.GetProperties(BindingFlags.Public | BindingFlags.Instance);
+
+                    foreach (var prop in parentProps)
+                    {
+                        var propType = prop.PropertyType;
+
+                        if (typeof(System.Collections.IEnumerable).IsAssignableFrom(propType) &&
+                            propType != typeof(string))
+                        {
+                            // Is it a List<TChild>?
+                            var genericArg = propType.IsGenericType ? propType.GetGenericArguments()[0] : null;
+                            if (genericArg == null) continue;
+
+                            // find the child table
+                            string childTable = genericArg.Name;
+
+                            // find FK property in child (like ParentId)
+                            var fkProp = genericArg.GetProperties()
+                                .FirstOrDefault(p => p.PropertyType == parentType || p.Name == parentType.Name + "Id");
+
+                            if (fkProp == null) continue;
+
+                            // get parent's Id value
+                            var parentIdProp = parentType.GetProperty("Id");
+                            if (parentIdProp == null) continue;
+
+                            var parentId = parentIdProp.GetValue(parent);
+                            if (parentId == null) continue;
+
+                            // 🔹 load children from DB
+                            string fkColumnName = fkProp.Name == parentType.Name
+                                ? parentType.Name + "Id"
+                                : fkProp.Name;
+
+                            string childQuery = $"SELECT * FROM [{childTable}] WHERE [{fkColumnName}] = @ParentId";
+
+                            var children = new List<object>();
+                            using (var childCmd = new SQLiteCommand(childQuery, conn))
+                            {
+                                childCmd.Parameters.AddWithValue("@ParentId", parentId);
+                                using (var childReader = childCmd.ExecuteReader())
+                                {
+                                    while (childReader.Read())
+                                    {
+                                        var child = Activator.CreateInstance(genericArg);
+                                        var childProps = genericArg.GetProperties(BindingFlags.Public | BindingFlags.Instance);
+
+                                        foreach (var cprop in childProps)
+                                        {
+                                            string columnName = cprop.Name;
+                                            if (!ColumnExists(childReader, columnName))
+                                            {
+                                                var fkColumn = columnName + "Id";
+                                                if (ColumnExists(childReader, fkColumn))
+                                                    columnName = fkColumn;
+                                                else
+                                                    continue;
+                                            }
+
+                                            object rawValue = childReader[columnName];
+                                            if (rawValue == DBNull.Value) continue;
+
+                                            Type propType2 = Nullable.GetUnderlyingType(cprop.PropertyType) ?? cprop.PropertyType;
+
+                                            if (propType2.IsEnum)
+                                            {
+                                                cprop.SetValue(child, Enum.Parse(propType2, rawValue.ToString()));
+                                            }
+                                            else if (propType2 == typeof(LayerCategory))
+                                            {
+                                                var cat = CategoryRegistry.Get(rawValue as string);
+                                                cprop.SetValue(child, cat);
+                                            }
+                                            else
+                                            {
+                                                cprop.SetValue(child, Convert.ChangeType(rawValue, propType2));
+                                            }
+                                        }
+
+                                        children.Add(child);
+                                    }
+                                }
+                            }
+
+                            // convert List<object> → List<TChild>
+                            var listType = typeof(List<>).MakeGenericType(genericArg);
+                            var typedList = (IList)Activator.CreateInstance(listType);
+                            foreach (var child in children)
+                                typedList.Add(child);
+
+                            prop.SetValue(parent, typedList);
+                        }
+                    }
+                }
             }
 
             return result;
         }
+
 
 
         private bool ColumnExists(SQLiteDataReader reader, string columnName)
@@ -365,7 +535,7 @@ namespace QSPlugin
                     else
                         cmd.Parameters.AddWithValue("@Id", finalId);
 
-                  //  Debug.WriteLine($"🗑 Deleting record from {type.Name} (Id={idValue}, Type={idValue?.GetType().Name})");
+                    //  Debug.WriteLine($"🗑 Deleting record from {type.Name} (Id={idValue}, Type={idValue?.GetType().Name})");
 
                     int rows = cmd.ExecuteNonQuery();
 
@@ -425,8 +595,152 @@ namespace QSPlugin
             }
         }
 
-        // ✅ Generic Replace(insert or update even without Id)
-                public void Save<T>(T obj)
+        //// ✅ Generic Replace(insert or update even without Id)
+        //public void Save<T>(T obj)
+        //{
+        //    using (var conn = new SQLiteConnection(_connectionString))
+        //    {
+        //        conn.Open();
+
+        //        Type type = typeof(T);
+        //        string tableName = type.Name;
+
+        //        var props = type.GetProperties(BindingFlags.Public | BindingFlags.Instance)
+        //                        .Where(p => p.CanRead && p.CanWrite)
+        //                        .ToList();
+
+        //        // 🔹 Convert object properties into a dictionary (column → value)
+        //        var values = new Dictionary<string, object>();
+
+        //        foreach (var prop in props)
+        //        {
+        //            object val = prop.GetValue(obj);
+
+        //            if (val == null)
+        //            {
+        //                values[prop.Name] = DBNull.Value;
+        //                continue;
+        //            }
+
+        //            Type propType = Nullable.GetUnderlyingType(prop.PropertyType) ?? prop.PropertyType;
+
+        //            // 🔸 Handle Enum → store as text
+        //            if (propType.IsEnum)
+        //            {
+        //                values[prop.Name] = val.ToString();
+        //            }
+        //            // 🔸 Handle relationships: LayerCategory, or other complex objects
+        //            // 🔹 Handle LayerCategory directly
+        //            if (val is LayerCategory cat)
+        //            {
+        //                values[prop.Name] = cat.Code; // store only the code
+
+        //                // Debug.WriteLine("THE values[prop.Name] CODE IS ======   " + values[prop.Name]);
+        //                continue;
+        //            }
+
+        //            // 🔹 Handle complex objects and relationships
+        //            else if (!propType.IsPrimitive && propType != typeof(string) && propType != typeof(DateTime) && !propType.IsValueType)
+        //            {
+        //                var fkProp = propType.GetProperty("Id");
+
+        //                if (fkProp != null)
+        //                {
+        //                    object fkValue = fkProp.GetValue(val);
+        //                    if (fkValue == null || fkValue.Equals(0))
+        //                    {
+        //                        Save(val);
+        //                        fkValue = fkProp.GetValue(val);
+        //                    }
+        //                    values[prop.Name] = fkValue;
+        //                }
+        //                else
+        //                {
+        //                    // If no Id, serialize to JSON or skip
+        //                    values[prop.Name] = Newtonsoft.Json.JsonConvert.SerializeObject(val);
+        //                }
+        //            }
+        //            else
+        //            {
+        //                values[prop.Name] = val;
+        //            }
+        //        }
+
+        //        // 🔹 Identify Id property (auto increment handling)
+        //        var idProp = props.FirstOrDefault(p => string.Equals(p.Name, "Id", StringComparison.OrdinalIgnoreCase));
+        //        bool idIsAutoIncrement = false;
+        //        object idValue = null;
+
+        //        if (idProp != null)
+        //        {
+        //            idValue = idProp.GetValue(obj);
+        //            var idType = Nullable.GetUnderlyingType(idProp.PropertyType) ?? idProp.PropertyType;
+
+        //            if (idType == typeof(int) || idType == typeof(long))
+        //                idIsAutoIncrement = true;
+        //        }
+
+        //        // Skip Id if it's auto-increment and not set
+        //        if (idProp != null && idIsAutoIncrement)
+        //        {
+        //            long numericId = 0;
+        //            if (idValue != null)
+        //            {
+        //                try { numericId = Convert.ToInt64(idValue); } catch { numericId = 0; }
+        //            }
+
+        //            if (numericId == 0)
+        //                values.Remove(idProp.Name);
+        //        }
+
+        //        // 🔹 Build dynamic INSERT statement
+        //        string columns = string.Join(", ", values.Keys.Select(k => $"[{k}]"));
+        //        string parameters = string.Join(", ", values.Keys.Select(k => $"@{k}"));
+
+
+        //        string insertSql = $@"
+        //INSERT OR REPLACE INTO [{tableName}]
+        //({columns})
+        //VALUES ({parameters});
+        //";
+
+        //        using (var tran = conn.BeginTransaction())
+        //        using (var cmd = new SQLiteCommand(insertSql, conn, tran))
+        //        {
+        //            foreach (var kvp in values)
+        //                cmd.Parameters.AddWithValue("@" + kvp.Key, kvp.Value);
+
+        //            cmd.ExecuteNonQuery();
+
+        //            // 🔹 Update auto-generated Id
+        //            if (idProp != null && idIsAutoIncrement)
+        //            {
+        //                long numericId = 0;
+        //                if (idValue != null)
+        //                {
+        //                    try { numericId = Convert.ToInt64(idValue); } catch { numericId = 0; }
+        //                }
+
+        //                if (numericId == 0)
+        //                {
+        //                    using (var idCmd = new SQLiteCommand("SELECT last_insert_rowid()", conn, tran))
+        //                    {
+        //                        object newIdObj = idCmd.ExecuteScalar();
+        //                        if (newIdObj != null && long.TryParse(newIdObj.ToString(), out long newId))
+        //                        {
+        //                            object converted = Convert.ChangeType(newId, Nullable.GetUnderlyingType(idProp.PropertyType) ?? idProp.PropertyType);
+        //                            idProp.SetValue(obj, converted);
+        //                        }
+        //                    }
+        //                }
+        //            }
+
+        //            tran.Commit();
+        //        }
+        //    }
+        //}
+
+        public void Save<T>(T obj)
         {
             using (var conn = new SQLiteConnection(_connectionString))
             {
@@ -439,7 +753,6 @@ namespace QSPlugin
                                 .Where(p => p.CanRead && p.CanWrite)
                                 .ToList();
 
-                // 🔹 Convert object properties into a dictionary (column → value)
                 var values = new Dictionary<string, object>();
 
                 foreach (var prop in props)
@@ -454,22 +767,33 @@ namespace QSPlugin
 
                     Type propType = Nullable.GetUnderlyingType(prop.PropertyType) ?? prop.PropertyType;
 
-                    // 🔸 Handle Enum → store as text
+                    // 🔹 Handle Enum
                     if (propType.IsEnum)
                     {
                         values[prop.Name] = val.ToString();
-                    }
-                    // 🔸 Handle relationships: LayerCategory, or other complex objects
-                    // 🔹 Handle LayerCategory directly
-                    if (val is LayerCategory cat)
-                    {
-                        values[prop.Name] = cat.Code; // store only the code
-
-                        // Debug.WriteLine("THE values[prop.Name] CODE IS ======   " + values[prop.Name]);
                         continue;
                     }
 
-                    // 🔹 Handle complex objects and relationships
+                    // 🔹 Handle LayerCategory
+                    if (val is LayerCategory cat)
+                    {
+                        values[prop.Name] = cat.Code;
+                        continue;
+                    }
+
+                    // ✅ Handle 1️⃣ → Many (List<TChild>)
+                    if (typeof(System.Collections.IEnumerable).IsAssignableFrom(propType) && propType != typeof(string))
+                    {
+                        var list = val as System.Collections.IEnumerable;
+                        if (list != null)
+                        {
+                            // Delay saving children until parent has ID
+                            // We'll handle this *after* parent save
+                        }
+                        continue;
+                    }
+
+                    // 🔹 Handle complex 1:1 objects
                     else if (!propType.IsPrimitive && propType != typeof(string) && propType != typeof(DateTime) && !propType.IsValueType)
                     {
                         var fkProp = propType.GetProperty("Id");
@@ -486,7 +810,6 @@ namespace QSPlugin
                         }
                         else
                         {
-                            // If no Id, serialize to JSON or skip
                             values[prop.Name] = Newtonsoft.Json.JsonConvert.SerializeObject(val);
                         }
                     }
@@ -496,7 +819,7 @@ namespace QSPlugin
                     }
                 }
 
-                // 🔹 Identify Id property (auto increment handling)
+                // 🔹 Handle auto-increment ID
                 var idProp = props.FirstOrDefault(p => string.Equals(p.Name, "Id", StringComparison.OrdinalIgnoreCase));
                 bool idIsAutoIncrement = false;
                 object idValue = null;
@@ -510,7 +833,6 @@ namespace QSPlugin
                         idIsAutoIncrement = true;
                 }
 
-                // Skip Id if it's auto-increment and not set
                 if (idProp != null && idIsAutoIncrement)
                 {
                     long numericId = 0;
@@ -523,16 +845,15 @@ namespace QSPlugin
                         values.Remove(idProp.Name);
                 }
 
-                // 🔹 Build dynamic INSERT statement
+                // 🔹 Build and execute INSERT
                 string columns = string.Join(", ", values.Keys.Select(k => $"[{k}]"));
                 string parameters = string.Join(", ", values.Keys.Select(k => $"@{k}"));
 
-
                 string insertSql = $@"
-        INSERT OR REPLACE INTO [{tableName}]
-        ({columns})
-        VALUES ({parameters});
-        ";
+INSERT OR REPLACE INTO [{tableName}]
+({columns})
+VALUES ({parameters});
+";
 
                 using (var tran = conn.BeginTransaction())
                 using (var cmd = new SQLiteCommand(insertSql, conn, tran))
@@ -542,7 +863,7 @@ namespace QSPlugin
 
                     cmd.ExecuteNonQuery();
 
-                    // 🔹 Update auto-generated Id
+                    // 🔹 Handle auto ID after insert
                     if (idProp != null && idIsAutoIncrement)
                     {
                         long numericId = 0;
@@ -567,62 +888,40 @@ namespace QSPlugin
 
                     tran.Commit();
                 }
+
+                // ✅ AFTER SAVING PARENT → handle 1-to-many child lists
+                foreach (var prop in props)
+                {
+                    var propType = prop.PropertyType;
+                    if (typeof(System.Collections.IEnumerable).IsAssignableFrom(propType) && propType != typeof(string))
+                    {
+                        var list = prop.GetValue(obj) as System.Collections.IEnumerable;
+                        if (list == null) continue;
+
+                        foreach (var item in list)
+                        {
+                            var child = item;
+                            var childType = child.GetType();
+
+                            // Find FK property that refers to the parent (same type)
+                            var fk = childType.GetProperties()
+                                .FirstOrDefault(p => p.PropertyType == type);
+
+                            if (fk != null)
+                            {
+                                fk.SetValue(child, obj);
+                            }
+
+                            // Save each child
+                            Save(child);
+                        }
+                    }
+                }
             }
         }
 
-
     }
 }
-//public void Save<T>(List<T> records)
-//{
-//    string tableName = typeof(T).Name;
-
-//    // 🧱 Get table columns from database schema
-//    var tableColumns = GetTableColumns(tableName);
-//    var props = typeof(T).GetProperties().Where(p => tableColumns.Contains(p.Name)).ToList();
-
-//    foreach (var record in records)
-//    {
-//        var columnNames = new List<string>();
-//        var values = new List<object>();
-
-//        foreach (var prop in props)
-//        {
-//            object value = prop.GetValue(record);
-
-//            // 🧠 If this property is a complex object (e.g., LayerRecord, MaterialRecord)
-//            if (value != null &&
-//                !prop.PropertyType.IsPrimitive &&
-//                prop.PropertyType != typeof(string) &&
-//                !prop.PropertyType.IsEnum)
-//            {
-//                // Try to find an "Id" property inside it
-//                var idProp = prop.PropertyType.GetProperty("Id");
-//                if (idProp != null)
-//                {
-//                    // Replace full object with its Id
-//                    value = idProp.GetValue(value);
-//                }
-//            }
-
-//            columnNames.Add(prop.Name);
-//            values.Add(value ?? DBNull.Value);
-//        }
-
-//        string placeholders = string.Join(",", columnNames.Select(_ => "?"));
-//        string columns = string.Join(",", columnNames);
-
-//        string sql = $"INSERT OR REPLACE INTO {tableName} ({columns}) VALUES ({placeholders})";
-
-//        using (var cmd = new SQLiteCommand(sql, _connection))
-//        {
-//            for (int i = 0; i < values.Count; i++)
-//                cmd.Parameters.AddWithValue($"@p{i}", values[i]);
-
-//            cmd.ExecuteNonQuery();
-//        }
-//    }
-//}
 
 // ✅ SQLite Table Generator (Reflection-based)
 public static class SQLiteTableGenerator

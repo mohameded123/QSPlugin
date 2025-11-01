@@ -17,7 +17,7 @@ namespace QSPlugin
         }
         public void CalculateAll(List<QSElement> elements)
         {
-           var removed =  multi_line_cleanup(elements);
+            var removed = multi_line_cleanup(elements);
             var layers = _dbManager.GetAll<LayerRecord>();
             var mainSlab = layers.FirstOrDefault(l => l.Category.Code == "MAIN_SLAB");
 
@@ -81,6 +81,53 @@ namespace QSPlugin
         //    elements.Clear();
         //    elements.AddRange(cleaned);
         //}
+        //public List<QSElement> multi_line_cleanup(List<QSElement> elements)
+        //{
+        //    var removed = new List<QSElement>();
+
+        //    if (elements == null || elements.Count == 0)
+        //        return removed;
+
+        //    var groupedByLayer = elements.GroupBy(e => e.Layer);
+        //    var cleaned = new List<QSElement>();
+
+        //    foreach (var group in groupedByLayer)
+        //    {
+        //        var layer = group.Key;
+
+        //        if (layer != null && layer.is_multi_line_extraction)
+        //        {
+        //            const double tolerance = 1e-6;
+
+        //            var distinctGroups = group
+        //                .GroupBy(e => new
+        //                {
+        //                    L = Math.Round(e.Length, 6),
+        //                    W = Math.Round(e.Width, 6),
+        //                    H = Math.Round(e.Height, 6)
+        //                });
+
+        //            foreach (var g in distinctGroups)
+        //            {
+        //                var first = g.First();
+        //                cleaned.Add(first);
+
+        //                // All others in this group are duplicates
+        //                removed.AddRange(g.Skip(1));
+        //            }
+        //        }
+        //        else
+        //        {
+        //            cleaned.AddRange(group);
+        //        }
+        //    }
+
+        //    // Replace contents of the original list
+        //    elements.Clear();
+        //    elements.AddRange(cleaned);
+
+        //    return removed;
+        //}
         public List<QSElement> multi_line_cleanup(List<QSElement> elements)
         {
             var removed = new List<QSElement>();
@@ -109,11 +156,34 @@ namespace QSPlugin
 
                     foreach (var g in distinctGroups)
                     {
-                        var first = g.First();
-                        cleaned.Add(first);
+                        int count = g.Count();
+                        if (count == 1)
+                        {
+                            cleaned.Add(g.First());
+                            continue;
+                        }
 
-                        // All others in this group are duplicates
-                        removed.AddRange(g.Skip(1));
+                        int toRemove = count / 2; // remove half
+                        int toKeep = count - toRemove;
+
+                        var duplicates = g.ToList();
+
+                        // remove first half
+                        removed.AddRange(duplicates.Take(toRemove));
+
+                        var kept = duplicates.Skip(toRemove).ToList();
+
+                        // if odd → halve the length of the first kept element
+                        if (count % 2 != 0 && kept.Count > 0)
+                        {
+                            var modified = kept[0];
+                            modified.Length /= 2;
+                            cleaned.Add(modified);
+                            kept.RemoveAt(0);
+                        }
+
+                        // add remaining kept elements
+                        cleaned.AddRange(kept);
                     }
                 }
                 else
@@ -128,6 +198,7 @@ namespace QSPlugin
 
             return removed;
         }
+
 
 
 

@@ -1,5 +1,7 @@
 ﻿using Autodesk.AutoCAD.Runtime;
 using OfficeOpenXml;
+using QSPlugin.LOGIC;
+using QSPlugin.UI;
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -20,13 +22,46 @@ namespace QSPlugin
         private QSCalcEngine _calcEngine;
 
         // Forms
-        private LayerForm _layerForm;
+        private test _layerForm;
+
+       // private LayerForm _layerForm;
+
         private QSForm _qsForm;
 
         // Data
         private List<QSElement> _elements;
+        public List<Building> _buildings;
+        public void Initialize() {
+        
+         
+        
+        }
+        public QSEngineCommand()
+        {
+           
+            _buildings = new List<Building>()
+         {
 
-        public void Initialize() { }
+             new Building(){
+             Name = "RB" , Levels = new List<Level>(){ new Level() {name = "Ground" , levels = new List<double>() {13.4} }, new Level() { name = "First", levels = new List<double>() { 16.9 } } }
+             },
+             new Building(){
+             Name = "LB" , Levels = new List<Level>(){ new Level() {name = "Ground" , levels = new List<double>() {13.4} }, new Level() { name = "First", levels = new List<double>() { 16.9 } } }
+             } ,
+              new Building(){
+             Name = "GR01" , Levels = new List<Level>(){ new Level() {name = "Ground" , levels = new List<double>() {13.4} }, new Level() { name = "First", levels = new List<double>() { 16.9 } } }
+             } ,
+               new Building(){
+             Name = "GR02" , Levels = new List<Level>(){ new Level() {name = "Ground" , levels = new List<double>() {13.4} }, new Level() { name = "First", levels = new List<double>() { 16.9 } } }
+             } ,
+                new Building(){
+             Name = "GR03 part1" , Levels = new List<Level>(){ new Level() {name = "Ground" , levels = new List<double>() {13.4} }, new Level() { name = "First", levels = new List<double>() { 16.9 } } }
+             },  new Building(){
+             Name = "GR03 part2" , Levels = new List<Level>(){ new Level() {name = "Ground" , levels = new List<double>() {13.4} }, new Level() { name = "First", levels = new List<double>() { 16.9 } } }
+             }
+
+         };
+        }
 
         public void Terminate() { }
 
@@ -42,7 +77,12 @@ namespace QSPlugin
 
             if (_layerForm == null || _layerForm.IsDisposed)
             {
-                _layerForm = new LayerForm();
+                //HERRRRRRRRRRRRRRRRRRRRRRREEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEE
+              
+                _layerForm = new test(_buildings);
+
+                //_layerForm = new LayerForm();
+
                 _layerForm.AddLayerRequested += OnAddLayer;
                 _layerForm.UpdateLayerRequested += OnUpdateLayer;
                 _layerForm.DeleteLayerRequested += OnDeleteLayer;
@@ -153,22 +193,23 @@ namespace QSPlugin
                     {
                         _dbManager.Save<QSElement>(elem);
                         Debug.WriteLine("iwas here  after saving qselem");
-                    }catch (System.Exception ee)
+                    }
+                    catch (System.Exception ee)
                     {
                         throw new System.Exception("Error saving element ID " + elem.Id + ": " + ee.Message);
 
                     }
-                    }
-            string path = ExportToExcel(_elements);
+                }
+                string path = ExportToExcel(_elements);
 
-            MessageBox.Show("QS data saved and exported to Excel successfully:\n" + path,
-              "Success", MessageBoxButtons.OK, MessageBoxIcon.Information);
-        }
+                MessageBox.Show("QS data saved and exported to Excel successfully:\n" + path,
+                  "Success", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            }
             catch (System.Exception ex)
             {
                 MessageBox.Show("Error in finishing QS: " + ex.Message);
             }
-}
+        }
 
         // =============================================
         // 🔹 EXPORT TO EXCEL
@@ -204,7 +245,7 @@ namespace QSPlugin
                     ws.Cells[row, 5].Value = e.Width;
                     ws.Cells[row, 6].Value = e.Height;
                     ws.Cells[row, 7].Value = e.Calc;
-                    ws.Cells[row, 8].Value = e.Layer.BuildingName;
+                  //  ws.Cells[row, 8].Value = e.Layer.Building.Name?? "sds";
                     ws.Cells[row, 9].Value = e.Layer.FloorName;
                     ws.Cells[row, 10].Value = e.Layer.QSCategory;
                     ws.Cells[row, 11].Value = e.Layer.Unit.ToString();

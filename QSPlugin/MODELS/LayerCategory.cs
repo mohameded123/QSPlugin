@@ -1,23 +1,54 @@
-﻿using System;
+﻿using Newtonsoft.Json;
+using QSPlugin.MODELS;
+using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Linq;
 
 namespace QSPlugin
 {
     public class LayerCategory
     {
-        public string Name { get; set; }
+        public int Id { get; set; }
+        public string Name { get; set; }    
         public string Code { get; set; }
-        public string Group { get; set; } // optional, for grouping later (e.g. "Structure")
-        public IQSCalculator Calculator { get; }
-        
-        public LayerCategory(string name, string code = null, IQSCalculator calculator = null)
+        public LayerCat_Group Group { get; set; }
+        //public string CalculatorType { get => CalculatorType; set { RestoreCalculator(); } } // e.g., "DefaultCalculator"
+
+        [JsonIgnore] // prevent circular save
+        public IQSCalculator Calculator { get; set; }
+
+        public LayerCategory() { }
+
+        public LayerCategory(string name, LayerCat_Group g ,string code = null, IQSCalculator calculator = null )
         {
+            this.Group = g;
             Name = name;
             Code = code ?? name;
             Calculator = calculator ?? new DefaultCalculator();
+            //CalculatorType = Calculator.GetType().Name;
+            //RestoreCalculator();
         }
 
+        // 🔹 Rebuild calculator after loading from DB
+        //public void RestoreCalculator()
+        //{
+        //    if (string.IsNullOrEmpty(CalculatorType))
+        //    {
+        //        Calculator = new DefaultCalculator();
+        //        return;
+        //    }
+
+        //    // Find a type with the same name that implements IQSCalculator
+        //    var type = AppDomain.CurrentDomain.GetAssemblies()
+        //        .SelectMany(a => a.GetTypes())
+        //        .FirstOrDefault(t => typeof(IQSCalculator).IsAssignableFrom(t) && t.Name == CalculatorType);
+
+        //    if (type != null)
+        //        Calculator = (IQSCalculator)Activator.CreateInstance(type);
+        //    else
+        //        Calculator = new DefaultCalculator();
+        //}
         public override string ToString() => Name;
 
         public override bool Equals(object obj)
@@ -66,9 +97,9 @@ namespace QSPlugin
         static CategoryRegistry()
         {
             // Default categories (you can later load from DB)
-            Register(new LayerCategory("Main Slab", "MAIN_SLAB", new MainSlabCalculator()));
-            Register(new LayerCategory("Slab", "SLAB", new SlabCalculator()));
-            Register(new LayerCategory("Beam", "BEAM", new BeamCalculator()));
+            Register(new LayerCategory("Main Slab", LayerCat_Group.Slab, "MAIN_SLAB", new MainSlabCalculator()));
+            Register(new LayerCategory("Slab", LayerCat_Group.Slab, "SLAB", new SlabCalculator()));
+            Register(new LayerCategory("Beam", LayerCat_Group.Slab, "BEAM", new BeamCalculator()));
         }
 
         public static void Register(LayerCategory category)
@@ -93,6 +124,7 @@ namespace QSPlugin
         public double Calculate(QSElement elem, LayerRecord layer, LayerRecord mainSlab)
         {
             elem.Height = layer.H_OR_THICKNESS;
+            Debug.WriteLine("iwas here in mainslab calculator          " + elem.Length * elem.Width * elem.Height);    
             return elem.Length * elem.Width * elem.Height;
         }
     }

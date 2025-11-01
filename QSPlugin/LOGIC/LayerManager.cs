@@ -30,32 +30,32 @@ namespace QSPlugin
         //            return 8;
         //    }
         //}
-        
-    
-            private readonly DatabaseManager _dbManager;
 
-            public LayerManager(DatabaseManager dbManager)
-            {
-                _dbManager = dbManager;
-                
-            }
+
+        private readonly DatabaseManager _dbManager;
+
+        public LayerManager(DatabaseManager dbManager)
+        {
+            _dbManager = dbManager;
+
+        }
         public void AddLayer(LayerRecord record)
         {
 
             // Step 1️⃣ — If the record is new, save it to the DB first
             if (record.Id == 0)
             {
-               
-                
+
+
                 _dbManager.Save(record);
                 // get the last inserted record ID
                 record.Id = _dbManager.GetAll<LayerRecord>().Last().Id;
-               // Debug.WriteLine("ksom 7 yaty           " + record.Name);
+                // Debug.WriteLine("ksom 7 yaty           " + record.Name);
             }
 
             // Step 2️⃣ — Generate the final AutoCAD layer name including ID
             string finalLayerName = record.GetExportLayerNameWithId();
-            
+
 
             // Step 3️⃣ — Open AutoCAD and create the layer if it doesn’t exist
             var doc = Application.DocumentManager.MdiActiveDocument;
@@ -123,7 +123,7 @@ namespace QSPlugin
                 // 2️⃣ If not found, try by name (with ID suffix)
                 if (layerId == ObjectId.Null)
                 {
-                    string layerName =record.GetExportLayerNameWithId();
+                    string layerName = record.GetExportLayerNameWithId();
                     if (lt.Has(layerName))
                         layerId = lt[layerName];
                     else
@@ -162,8 +162,8 @@ namespace QSPlugin
                 tr.Commit();
 
                 // 7️⃣ Update DB
-              //  record.Name = candidate;
-               // _dbManager.Update(record);
+                //  record.Name = candidate;
+                // _dbManager.Update(record);
 
                 return candidate;
             }
