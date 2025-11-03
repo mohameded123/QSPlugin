@@ -12,6 +12,9 @@ namespace QSPlugin
     public class QSElement
     {
         public int Id { get; set; }                       // e.g. "Slab1", "Beam3"
+        public string Name { get; set; }    
+        public string Description { get; set; }
+
         public LayerRecord Layer { get; set; }               // Reference to LayerRecord
         public string AutoCADHandle { get; set; }
         public double Length { get; set; }

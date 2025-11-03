@@ -1,11 +1,13 @@
 ﻿using Autodesk.AutoCAD.Runtime;
 using OfficeOpenXml;
 using QSPlugin.LOGIC;
+using QSPlugin.MODELS;
 using QSPlugin.UI;
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
+using System.Linq;
 using System.Windows.Forms;
 using Application = Autodesk.AutoCAD.ApplicationServices.Application;
 
@@ -21,6 +23,8 @@ namespace QSPlugin
         private QSExtractor _extractor;
         private QSCalcEngine _calcEngine;
 
+        private AutoCADWatcher _watcher;
+
         // Forms
         private test _layerForm;
 
@@ -31,6 +35,9 @@ namespace QSPlugin
         // Data
         private List<QSElement> _elements;
         public List<Building> _buildings;
+
+        public Building building;
+        public Level level;
         public void Initialize() {
         
          
@@ -61,6 +68,10 @@ namespace QSPlugin
              }
 
          };
+            _dbManager = new DatabaseManager();
+            _layerManager = new LayerManager(_dbManager);
+            _calcEngine = new QSCalcEngine(_dbManager,extractionunit.mm);
+          
         }
 
         public void Terminate() { }
@@ -72,13 +83,10 @@ namespace QSPlugin
         [CommandMethod("LAYERSMANAGER")]
         public void OpenLayerForm()
         {
-            _dbManager = new DatabaseManager();
-            _layerManager = new LayerManager(_dbManager);
+            
 
             if (_layerForm == null || _layerForm.IsDisposed)
             {
-                //HERRRRRRRRRRRRRRRRRRRRRRREEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEE
-              
                 _layerForm = new test(_buildings);
 
                 //_layerForm = new LayerForm();
@@ -86,6 +94,14 @@ namespace QSPlugin
                 _layerForm.AddLayerRequested += OnAddLayer;
                 _layerForm.UpdateLayerRequested += OnUpdateLayer;
                 _layerForm.DeleteLayerRequested += OnDeleteLayer;
+                _layerForm.Onbuilding_Change += (s, b) => { building = b; 
+                    var all = _dbManager.GetAll<QSElement>()
+                  .Where(e => e.Layer.Building == building?.Name && e.Layer.FloorName == level?.name)
+                  .ToList();
+                    _watcher = new AutoCADWatcher(_dbManager, _calcEngine, this.building, level , all);
+                };
+                _layerForm.OnLevel_Change += (s, l) => { level = l; };
+
             }
 
             // _layerForm.RefreshLayerList(_dbManager.GetAll<LayerRecord>());
@@ -147,24 +163,28 @@ namespace QSPlugin
         [CommandMethod("QSSTART")]
         public void StartQS()
         {
-            _dbManager = new DatabaseManager();
-            _extractor = new QSExtractor(_dbManager);
-            _calcEngine = new QSCalcEngine(_dbManager);
+          
             _elements = new List<QSElement>();
 
-            _qsForm = new QSForm();
+            _qsForm = new QSForm(_watcher.IsWatching);
             _qsForm.StartExtractionRequested += OnStartExtraction;
             _qsForm.FinishExtractionRequested += OnFinishExtraction;
+
+            _qsForm.On_extraction_unit_change += (o,ex_unit) => { 
+            this._calcEngine.ex_unit = ex_unit;
+            };
+
+            _qsForm.On_toggle_watcher += this.on_toogle_watching;
             _qsForm.Show();
             //Application.ShowModelessDialog(_qsForm);
         }
 
-        private void OnStartExtraction(object sender, EventArgs e)
+        private void OnStartExtraction(object sender, extractionunit e)
         {
             try
             {
                 Application.ShowAlertDialog("Select the objects you want to extract QS data for.");
-                _elements = _extractor.ExtractQSElements();
+                _elements = _extractor.ExtractQSElements(e);
 
                 MessageBox.Show($"{_elements.Count} objects extracted successfully!",
                     "Extraction Complete", MessageBoxButtons.OK, MessageBoxIcon.Information);
@@ -174,7 +194,7 @@ namespace QSPlugin
                 MessageBox.Show("Extraction failed: " + ex.Message);
             }
         }
-        private void OnFinishExtraction(object sender, EventArgs e)
+        private void OnFinishExtraction(object sender, extractionunit e)
         {
             try
             {
@@ -185,7 +205,7 @@ namespace QSPlugin
                     return;
                 }
 
-                _calcEngine.CalculateAll(_elements);
+                _calcEngine.CalculateAll(_elements );
 
                 foreach (var elem in _elements)
                 {
@@ -258,6 +278,53 @@ namespace QSPlugin
 
             return filePath;
         }
+
+
+
+
+
+        // =============================================watcher         // 🔹 AUTO CAD WATCHER COMMANDS
+
+        //private void InitWatcher()
+        //{
+        //    _db = new DatabaseManager();
+        //    _elements = _db.GetAll<QSElement>(); // or new List<QSElement>() if you prefer
+        //    _watcher = new AutoCADWatcher(_db, _elements);
+        //    UpdateWatcherButtonText();
+        //}
+
+        private void on_toogle_watching(object sender, bool e)
+        {
+            _watcher.IsWatching = e;
+            Debug.WriteLine("iam here from toggle watching " +  _watcher.IsWatching.ToString());
+
+            try
+            {
+                //if (_watcher == null) InitWatcher();
+
+                if (_watcher.IsWatching)
+                {
+                    _watcher.StartWatching();
+                }
+                else
+                {
+                    Debug.WriteLine("starting watching");
+                    _watcher.StopWatching();
+                }
+
+                //UpdateWatcherButtonText();
+            }
+            catch (System.Exception ex)
+            {
+                MessageBox.Show("Watcher toggle error: " + ex.Message);
+            }
+        }
+
+        //private void UpdateWatcherButtonText()
+        //{
+        //    if (btnToggleWatcher == null) return;
+        //    btnToggleWatcher.Text = _watcher != null && _watcher.IsWatching ? "Stop Live Sync" : "Start Live Sync";
+        //}
 
     }
 }

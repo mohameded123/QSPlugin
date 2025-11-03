@@ -135,10 +135,19 @@
   </ItemGroup>
   <ItemGroup>
     <Compile Include="DATABASE\DatabaseManager.cs" />
+    <Compile Include="LOGIC\AutoCADWatcher.cs" />
     <Compile Include="MODELS\Building.cs" />
+    <Compile Include="MODELS\Column.cs" />
+    <Compile Include="MODELS\extractionunit.cs" />
     <Compile Include="MODELS\LayerCat_Group.cs" />
     <Compile Include="MODELS\Level.cs" />
     <Compile Include="MODELS\LayerCategory.cs" />
+    <Compile Include="UI\Column_definition_form.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="UI\Column_definition_form.Designer.cs">
+      <DependentUpon>Column_definition_form.cs</DependentUpon>
+    </Compile>
     <Compile Include="UI\LayerForm.cs">
       <SubType>Form</SubType>
     </Compile>
@@ -170,6 +179,9 @@
     <None Include="packages.config" />
   </ItemGroup>
   <ItemGroup>
+    <EmbeddedResource Include="UI\Column_definition_form.resx">
+      <DependentUpon>Column_definition_form.cs</DependentUpon>
+    </EmbeddedResource>
     <EmbeddedResource Include="UI\LayerForm.resx">
       <DependentUpon>LayerForm.cs</DependentUpon>
     </EmbeddedResource>

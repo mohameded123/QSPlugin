@@ -18,6 +18,11 @@ namespace QSPlugin.UI
         public event EventHandler<LayerRecord> AddLayerRequested;
         public event EventHandler<LayerRecord> UpdateLayerRequested;
         public event EventHandler<LayerRecord> DeleteLayerRequested;
+
+        public event EventHandler<Building> Onbuilding_Change;
+
+        public event EventHandler<Level> OnLevel_Change;
+
         public List<Building> Buildings { get; set; }
 
         private PropertyInfo[] _layerProps; // cache LayerRecord properties
@@ -123,6 +128,7 @@ namespace QSPlugin.UI
             x.is_subtract = chkis_add_or_subtract.Checked;
             x.Building = ( cb_Building.SelectedItem as Building ).Name;
             x.FloorName = (cb_level.SelectedItem as Level).name;
+            x.is_Text_extraction = chb_is_text_extraction.Checked;
 
             x.GetBaseLayerName();
             Debug.WriteLine("THE LAYER CAT CODE IS HELLO FROM THE UI ======   " + x.Category.Code);
@@ -203,6 +209,9 @@ namespace QSPlugin.UI
             record.is_subtract = chkis_add_or_subtract.Checked;
             record.Building = (cb_Building.SelectedItem as Building).Name;
             record.FloorName = (cb_level.SelectedItem as Level).name;
+
+            record.is_Text_extraction = chb_is_text_extraction.Checked;
+
             // 4️⃣ Regenerate layer name if category exists
             try
             {
@@ -238,6 +247,28 @@ namespace QSPlugin.UI
 
                 listViewLayers.Items.Add(item);
             }
+        }
+
+        private void label4_Click(object sender, EventArgs e)
+        {
+
+        }
+
+        private void label5_Click(object sender, EventArgs e)
+        {
+
+        }
+
+        private void cb_Building_SelectedIndexChanged(object sender, EventArgs e)
+        {
+          var selected_Building =   cb_Building.SelectedItem;
+            Onbuilding_Change?.Invoke(this, selected_Building as Building); 
+        }
+
+        private void cb_level_SelectedIndexChanged(object sender, EventArgs e)
+        {
+            var selected_level = cb_level.SelectedItem;
+            OnLevel_Change?.Invoke(this, selected_level as Level);
         }
     }
 }

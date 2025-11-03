@@ -1,16 +1,26 @@
-﻿using System;
+﻿using QSPlugin.MODELS;
+using System;
+using System.Runtime.CompilerServices;
 using System.Windows.Forms;
 
 namespace QSPlugin
 {
     public partial class QSForm : Form
     {
-        public event EventHandler StartExtractionRequested;
-        public event EventHandler FinishExtractionRequested;
+        public event EventHandler<extractionunit> StartExtractionRequested;
+        public event EventHandler<extractionunit> FinishExtractionRequested;
+        public event EventHandler<bool> On_toggle_watcher;
 
-        public QSForm()
+        public event EventHandler<extractionunit> On_extraction_unit_change;
+
+
+        public bool is_Watching = false;
+
+        public QSForm(bool is_Watching)
         {
             InitializeComponent();
+            cb_ext_unit.DataSource = Enum.GetValues(typeof(extractionunit));
+            this.is_Watching = is_Watching;
         }
 
         private void QSForm_Load(object sender, EventArgs e)
@@ -18,14 +28,49 @@ namespace QSPlugin
             Text = "QS Extraction Tool";
         }
 
-        private void btnStart_Click(object sender, EventArgs e)
+        public void btnStart_Click(object sender, EventArgs e)
         {
-            StartExtractionRequested?.Invoke(this, EventArgs.Empty);
+            var selectedUnit = (extractionunit)Enum.Parse(typeof(extractionunit), cb_ext_unit.SelectedItem.ToString());
+
+
+            StartExtractionRequested?.Invoke(this, selectedUnit);
         }
 
         private void btnFinish_Click(object sender, EventArgs e)
         {
-            FinishExtractionRequested?.Invoke(this, EventArgs.Empty);
+            var selectedUnit = (extractionunit)Enum.Parse(typeof(extractionunit), cb_ext_unit.SelectedItem.ToString());
+
+            FinishExtractionRequested?.Invoke(this, selectedUnit);
         }
+
+        private void label1_Click(object sender, EventArgs e)
+        {
+
+        }
+
+        private void cb_ext_unit_SelectedIndexChanged(object sender, EventArgs e)
+        {
+            var selectedUnit = (extractionunit)Enum.Parse(typeof(extractionunit), cb_ext_unit.SelectedItem.ToString());
+            On_extraction_unit_change?.Invoke(this, selectedUnit);
+
+        }
+
+        private void btnToggleWatcher_Click(object sender, EventArgs e)
+        {
+
+           // btnToggleWatcher.Text = _watcher != null && _watcher.IsWatching ? "Stop Live Sync" : "Start Live Sync";
+            if (is_Watching)
+            {
+                btnToggleWatcher.Text = "Start Live Sync";
+                is_Watching = false;
+            }
+            else
+            {
+                btnToggleWatcher.Text = "Stop Live Sync";
+                is_Watching = true;
+            }
+            On_toggle_watcher?.Invoke(sender, is_Watching);
+        }
+        
     }
 }

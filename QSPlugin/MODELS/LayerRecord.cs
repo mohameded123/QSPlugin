@@ -30,6 +30,8 @@ namespace QSPlugin
         public bool is_subtract { get; set; } = false; // default to area-based calculation to  extract area
         public bool is_area_based { get; set; } = true; // default to area-based calculation to  extract area
         public bool is_multi_line_extraction { get; set; } = false; // default to single line extraction
+
+        public bool is_Text_extraction { get; set; } = false;
         // ✅ Returns a clean base name (no ID suffix)
         //public LayerRecord(Building b, Level l)
         //{

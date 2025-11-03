@@ -45,11 +45,15 @@
             this.cb_level = new System.Windows.Forms.ComboBox();
             this.label2 = new System.Windows.Forms.Label();
             this.label3 = new System.Windows.Forms.Label();
+            this.label4 = new System.Windows.Forms.Label();
+            this.label5 = new System.Windows.Forms.Label();
+            this.chb_is_text_extraction = new System.Windows.Forms.CheckBox();
+            this.label6 = new System.Windows.Forms.Label();
             this.SuspendLayout();
             // 
             // btnAdd
             // 
-            this.btnAdd.Location = new System.Drawing.Point(295, 23);
+            this.btnAdd.Location = new System.Drawing.Point(295, 20);
             this.btnAdd.Name = "btnAdd";
             this.btnAdd.Size = new System.Drawing.Size(75, 23);
             this.btnAdd.TabIndex = 0;
@@ -77,7 +81,7 @@
             // chkIsSlabDeducted
             // 
             this.chkIsSlabDeducted.AutoSize = true;
-            this.chkIsSlabDeducted.Location = new System.Drawing.Point(65, 225);
+            this.chkIsSlabDeducted.Location = new System.Drawing.Point(34, 225);
             this.chkIsSlabDeducted.Name = "chkIsSlabDeducted";
             this.chkIsSlabDeducted.Size = new System.Drawing.Size(126, 20);
             this.chkIsSlabDeducted.TabIndex = 3;
@@ -87,7 +91,7 @@
             // chkIsAreaBased
             // 
             this.chkIsAreaBased.AutoSize = true;
-            this.chkIsAreaBased.Location = new System.Drawing.Point(238, 225);
+            this.chkIsAreaBased.Location = new System.Drawing.Point(196, 225);
             this.chkIsAreaBased.Name = "chkIsAreaBased";
             this.chkIsAreaBased.Size = new System.Drawing.Size(108, 20);
             this.chkIsAreaBased.TabIndex = 4;
@@ -97,7 +101,7 @@
             // chkIsMultiLineExtraction
             // 
             this.chkIsMultiLineExtraction.AutoSize = true;
-            this.chkIsMultiLineExtraction.Location = new System.Drawing.Point(389, 225);
+            this.chkIsMultiLineExtraction.Location = new System.Drawing.Point(331, 225);
             this.chkIsMultiLineExtraction.Name = "chkIsMultiLineExtraction";
             this.chkIsMultiLineExtraction.Size = new System.Drawing.Size(149, 20);
             this.chkIsMultiLineExtraction.TabIndex = 5;
@@ -107,7 +111,7 @@
             // chkis_add_or_subtract
             // 
             this.chkis_add_or_subtract.AutoSize = true;
-            this.chkis_add_or_subtract.Location = new System.Drawing.Point(577, 225);
+            this.chkis_add_or_subtract.Location = new System.Drawing.Point(495, 225);
             this.chkis_add_or_subtract.Name = "chkis_add_or_subtract";
             this.chkis_add_or_subtract.Size = new System.Drawing.Size(143, 20);
             this.chkis_add_or_subtract.TabIndex = 6;
@@ -117,7 +121,7 @@
             // cbCategory
             // 
             this.cbCategory.FormattingEnabled = true;
-            this.cbCategory.Location = new System.Drawing.Point(15, 12);
+            this.cbCategory.Location = new System.Drawing.Point(91, 19);
             this.cbCategory.Name = "cbCategory";
             this.cbCategory.Size = new System.Drawing.Size(121, 24);
             this.cbCategory.TabIndex = 7;
@@ -125,7 +129,7 @@
             // label1
             // 
             this.label1.AutoSize = true;
-            this.label1.Location = new System.Drawing.Point(12, 84);
+            this.label1.Location = new System.Drawing.Point(12, 90);
             this.label1.Name = "label1";
             this.label1.Size = new System.Drawing.Size(19, 16);
             this.label1.TabIndex = 8;
@@ -134,7 +138,7 @@
             // lblH
             // 
             this.lblH.AutoSize = true;
-            this.lblH.Location = new System.Drawing.Point(12, 144);
+            this.lblH.Location = new System.Drawing.Point(11, 144);
             this.lblH.Name = "lblH";
             this.lblH.Size = new System.Drawing.Size(97, 16);
             this.lblH.TabIndex = 9;
@@ -169,23 +173,25 @@
             // cb_Building
             // 
             this.cb_Building.FormattingEnabled = true;
-            this.cb_Building.Location = new System.Drawing.Point(472, 48);
+            this.cb_Building.Location = new System.Drawing.Point(458, 48);
             this.cb_Building.Name = "cb_Building";
             this.cb_Building.Size = new System.Drawing.Size(121, 24);
             this.cb_Building.TabIndex = 13;
+            this.cb_Building.SelectedIndexChanged += new System.EventHandler(this.cb_Building_SelectedIndexChanged);
             // 
             // cb_level
             // 
             this.cb_level.FormattingEnabled = true;
-            this.cb_level.Location = new System.Drawing.Point(630, 48);
+            this.cb_level.Location = new System.Drawing.Point(647, 48);
             this.cb_level.Name = "cb_level";
             this.cb_level.Size = new System.Drawing.Size(121, 24);
             this.cb_level.TabIndex = 14;
+            this.cb_level.SelectedIndexChanged += new System.EventHandler(this.cb_level_SelectedIndexChanged);
             // 
             // label2
             // 
             this.label2.AutoSize = true;
-            this.label2.Location = new System.Drawing.Point(506, 20);
+            this.label2.Location = new System.Drawing.Point(492, 22);
             this.label2.Name = "label2";
             this.label2.Size = new System.Drawing.Size(55, 16);
             this.label2.TabIndex = 15;
@@ -200,11 +206,54 @@
             this.label3.TabIndex = 16;
             this.label3.Text = "Level";
             // 
+            // label4
+            // 
+            this.label4.AutoSize = true;
+            this.label4.Location = new System.Drawing.Point(235, 84);
+            this.label4.Name = "label4";
+            this.label4.Size = new System.Drawing.Size(27, 16);
+            this.label4.TabIndex = 17;
+            this.label4.Text = "CM";
+            this.label4.Click += new System.EventHandler(this.label4_Click);
+            // 
+            // label5
+            // 
+            this.label5.AutoSize = true;
+            this.label5.Location = new System.Drawing.Point(235, 144);
+            this.label5.Name = "label5";
+            this.label5.Size = new System.Drawing.Size(27, 16);
+            this.label5.TabIndex = 18;
+            this.label5.Text = "CM";
+            this.label5.Click += new System.EventHandler(this.label5_Click);
+            // 
+            // chb_is_text_extraction
+            // 
+            this.chb_is_text_extraction.AutoSize = true;
+            this.chb_is_text_extraction.Location = new System.Drawing.Point(647, 225);
+            this.chb_is_text_extraction.Name = "chb_is_text_extraction";
+            this.chb_is_text_extraction.Size = new System.Drawing.Size(130, 20);
+            this.chb_is_text_extraction.TabIndex = 19;
+            this.chb_is_text_extraction.Text = "is_text_extraction";
+            this.chb_is_text_extraction.UseVisualStyleBackColor = true;
+            // 
+            // label6
+            // 
+            this.label6.AutoSize = true;
+            this.label6.Location = new System.Drawing.Point(12, 23);
+            this.label6.Name = "label6";
+            this.label6.Size = new System.Drawing.Size(68, 16);
+            this.label6.TabIndex = 20;
+            this.label6.Text = "Layer_Cat";
+            // 
             // test
             // 
             this.AutoScaleDimensions = new System.Drawing.SizeF(8F, 16F);
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
             this.ClientSize = new System.Drawing.Size(800, 450);
+            this.Controls.Add(this.label6);
+            this.Controls.Add(this.chb_is_text_extraction);
+            this.Controls.Add(this.label5);
+            this.Controls.Add(this.label4);
             this.Controls.Add(this.label3);
             this.Controls.Add(this.label2);
             this.Controls.Add(this.cb_level);
@@ -248,5 +297,9 @@
         private System.Windows.Forms.ComboBox cb_level;
         private System.Windows.Forms.Label label2;
         private System.Windows.Forms.Label label3;
+        private System.Windows.Forms.Label label4;
+        private System.Windows.Forms.Label label5;
+        private System.Windows.Forms.CheckBox chb_is_text_extraction;
+        private System.Windows.Forms.Label label6;
     }
 }

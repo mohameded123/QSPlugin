@@ -1,6 +1,7 @@
 ﻿using Autodesk.AutoCAD.ApplicationServices;
 using Autodesk.AutoCAD.DatabaseServices;
 using Autodesk.AutoCAD.EditorInput;
+using QSPlugin.MODELS;
 using System.Collections.Generic;
 using System.Linq;
 
@@ -15,7 +16,7 @@ namespace QSPlugin
             _dbManager = dbManager;
         }
 
-        public List<QSElement> ExtractQSElements()
+        public List<QSElement> ExtractQSElements(extractionunit ext_unit)
         {
             Document doc = Application.DocumentManager.MdiActiveDocument;
             Editor ed = doc.Editor;
@@ -57,8 +58,8 @@ namespace QSPlugin
                     }
 
                     // Extract geometric data
-                    double length = GetEntityLength(ent);
-                    double area = GetEntityArea(ent);
+                    double length = GetEntityLength(ent , ext_unit);
+                    double area = GetEntityArea(ent, ext_unit);
 
                     // Create QS Element
                     QSElement elem = new QSElement
@@ -91,25 +92,56 @@ namespace QSPlugin
             return match.Success ? int.Parse(match.Groups[1].Value) : -1;
         }
 
-        private double GetEntityLength(Entity ent)
+        private double GetEntityLength(Entity ent, extractionunit ex_unit)
         {
+            double length = 0;
             if (ent is Line line)
-                return line.Length;
+                length =  line.Length;
 
             if (ent is Polyline pline)
-                return pline.Length;
+                length =  pline.Length;
 
             if (ent is Arc arc)
-                return arc.Length;
+                length = arc.Length;
+            switch (ex_unit)
+            {
+                case extractionunit.mm: length = length / 1000;
 
-            return 0;
+                    break;
+
+                case extractionunit.cm:
+                    length = length / 100;
+
+                    break;
+
+               default: ; break;
+
+            }
+            return length;
         }
 
-        private double GetEntityArea(Entity ent)
+        private double GetEntityArea(Entity ent, extractionunit ex_unit)
         {
+            double area = 0;
             if (ent is Polyline pline && pline.Closed)
-                return pline.Area;
-            return 0;
+                area =  pline.Area;
+
+            switch (ex_unit)
+            {
+                case extractionunit.mm:
+                    area = area / 1000000;
+
+                    break;
+
+                case extractionunit.cm:
+                    area = area / 10000;
+
+                    break;
+
+                default:; break;
+
+            }
+            return area;
         }
     }
 }
