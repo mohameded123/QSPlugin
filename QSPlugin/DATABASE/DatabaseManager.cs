@@ -2,6 +2,7 @@
 using System.Collections;
 using System.Collections.Generic;
 using System.Data.SQLite;
+using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Reflection;
@@ -322,7 +323,7 @@ WHERE Id = @Id;";
 
                             if (!ColumnExists(reader, columnName))
                             {
-                                var fkColumn = columnName + "Id";
+                                var fkColumn = columnName;
                                 if (ColumnExists(reader, fkColumn))
                                     columnName = fkColumn;
                                 else
@@ -403,8 +404,14 @@ WHERE Id = @Id;";
                                 // Try matching direct object by name or by "NameId"
                                 string fkColumn = prop.Name;
                                 string fkColumnId ="Id";
+                                  if (propType == typeof(LayerCategory))
+                                {
+                                   
+                                    var cat = CategoryRegistry.Get(rawValue as string);
+                                    prop.SetValue(obj, cat);
+                                }
 
-                                if (ColumnExists(reader, fkColumn))
+                               else if (ColumnExists(reader, fkColumn))
                                 {
                                     // if stored as JSON (complex object)
                                     var raw = reader[fkColumn];
@@ -445,12 +452,15 @@ WHERE Id = @Id;";
                             // 🔹 Handle LayerCategory
                             else if (propType == typeof(LayerCategory))
                             {
+                               
                                 var cat = CategoryRegistry.Get(rawValue as string);
                                 prop.SetValue(obj, cat);
                             }
                             // 🔹 Regular scalar property
                             else
                             {
+                                
+
                                 object value = Convert.ChangeType(rawValue, propType);
                                 prop.SetValue(obj, value);
                             }
@@ -599,8 +609,10 @@ WHERE Id = @Id;";
                         Type propType = Nullable.GetUnderlyingType(prop.PropertyType) ?? prop.PropertyType;
                         if (propType.IsEnum)
                             value = Enum.Parse(propType, value.ToString());
-                        else if(prop.PropertyType == typeof( LayerCategory))
+                       
+                        else if (prop.PropertyType == typeof( LayerCategory))
                         {
+                         
                             value = CategoryRegistry.Get(value as string);
 
                         }
@@ -722,7 +734,7 @@ WHERE Id = @Id;";
                     else
                         cmd.Parameters.AddWithValue("@Id", finalId);
 
-                    //  Debug.WriteLine($"🗑 Deleting record from {type.Name} (Id={idValue}, Type={idValue?.GetType().Name})");
+                    
 
                     int rows = cmd.ExecuteNonQuery();
 
@@ -822,7 +834,7 @@ WHERE Id = @Id;";
         //            {
         //                values[prop.Name] = cat.Code; // store only the code
 
-        //                // Debug.WriteLine("THE values[prop.Name] CODE IS ======   " + values[prop.Name]);
+        //               
         //                continue;
         //            }
 

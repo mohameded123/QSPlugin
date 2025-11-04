@@ -70,7 +70,11 @@ namespace QSPlugin
                     };
 
                     // Apply logic from your prompt:
-                    if (area != 0)
+                    //if (area != 0)
+                    //    elem.Length = area; // use area if it exists
+                    //else
+                    //    elem.Length = length;
+                    if (elem.Layer.is_area_based)
                         elem.Length = area; // use area if it exists
                     else
                         elem.Length = length;
@@ -85,7 +89,10 @@ namespace QSPlugin
             ed.WriteMessage($"\nExtracted {elements.Count} QS Elements.");
             return elements;
         }
+        public  void lenght_area_mapper()
+        {
 
+        }
         private int ParseLayerId(string layerName)
         {
             var match = System.Text.RegularExpressions.Regex.Match(layerName, @"_ID(\d+)$");
@@ -102,21 +109,21 @@ namespace QSPlugin
                 length =  pline.Length;
 
             if (ent is Arc arc)
-                length = arc.Length;
-            switch (ex_unit)
-            {
-                case extractionunit.mm: length = length / 1000;
+               length = arc.Length;
+            //switch (ex_unit)
+            //{
+            //    case extractionunit.mm: length = length / 1000;
 
-                    break;
+            //        break;
 
-                case extractionunit.cm:
-                    length = length / 100;
+            //    case extractionunit.cm:
+            //        length = length / 100;
 
-                    break;
+            //        break;
 
-               default: ; break;
+            //   default: ; break;
 
-            }
+            //}
             return length;
         }
 
@@ -126,21 +133,21 @@ namespace QSPlugin
             if (ent is Polyline pline && pline.Closed)
                 area =  pline.Area;
 
-            switch (ex_unit)
-            {
-                case extractionunit.mm:
-                    area = area / 1000000;
+            //switch (ex_unit)
+            //{
+            //    case extractionunit.mm:
+            //        area = area / 1000000;
 
-                    break;
+            //        break;
 
-                case extractionunit.cm:
-                    area = area / 10000;
+            //    case extractionunit.cm:
+            //        area = area / 10000;
 
-                    break;
+            //        break;
 
-                default:; break;
+            //    default:; break;
 
-            }
+            //}
             return area;
         }
     }

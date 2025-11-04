@@ -36,6 +36,8 @@ namespace QSPlugin
         private List<QSElement> _elements;
         public List<Building> _buildings;
 
+        public List<LayerRecord> layers;
+
         public Building building;
         public Level level;
         public void Initialize() {
@@ -94,13 +96,25 @@ namespace QSPlugin
                 _layerForm.AddLayerRequested += OnAddLayer;
                 _layerForm.UpdateLayerRequested += OnUpdateLayer;
                 _layerForm.DeleteLayerRequested += OnDeleteLayer;
-                _layerForm.Onbuilding_Change += (s, b) => { building = b; 
+                _layerForm.Onbuilding_Change += (s, b) => { building = b;
                     var all = _dbManager.GetAll<QSElement>()
                   .Where(e => e.Layer.Building == building?.Name && e.Layer.FloorName == level?.name)
                   .ToList();
-                    _watcher = new AutoCADWatcher(_dbManager, _calcEngine, this.building, level , all);
+
+
+
+                    _watcher = new AutoCADWatcher(_dbManager, _calcEngine, this.building, this.level, all);
                 };
-                _layerForm.OnLevel_Change += (s, l) => { level = l; };
+                _layerForm.OnLevel_Change += (s, l) => { level = l;
+
+                    var all = _dbManager.GetAll<QSElement>()
+                     .Where(e => e.Layer.Building == building?.Name && e.Layer.FloorName == level?.name)
+                     .ToList();
+
+
+
+                    _watcher = new AutoCADWatcher(_dbManager, _calcEngine, this.building, this.level, all);
+                };
 
             }
 
@@ -212,7 +226,7 @@ namespace QSPlugin
                     try
                     {
                         _dbManager.Save<QSElement>(elem);
-                        Debug.WriteLine("iwas here  after saving qselem");
+                      
                     }
                     catch (System.Exception ee)
                     {
@@ -296,7 +310,7 @@ namespace QSPlugin
         private void on_toogle_watching(object sender, bool e)
         {
             _watcher.IsWatching = e;
-            Debug.WriteLine("iam here from toggle watching " +  _watcher.IsWatching.ToString());
+            
 
             try
             {
@@ -308,7 +322,7 @@ namespace QSPlugin
                 }
                 else
                 {
-                    Debug.WriteLine("starting watching");
+                   
                     _watcher.StopWatching();
                 }
 

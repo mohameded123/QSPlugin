@@ -21,10 +21,7 @@ namespace QSPlugin
             // _calculators = LoadCalculators();
             layers = _dbManager.GetAll<LayerRecord>();
 
-            foreach (LayerRecord layer in layers) {
-                Debug.WriteLine("a77777aaaaaa " + layer.Name + "        " + layer.Category.Code?? "nocat found it is equals null");
-            }
-
+           
         }
         public void CalculateAll(List<QSElement> elements)
         {
@@ -33,56 +30,60 @@ namespace QSPlugin
 
             foreach (var elem in elements)
             {
-                if(elem.Layer.is_multi_line_extraction)
-                {
-                    elem.Length = elem.Length/2;
-                }
-                var layer = elem.Layer;
-                Unit_convert_to_m(layer , ex_unit);
-                elem.Calc = layer.Category.Calculator.Calculate(elem, layer, mainSlab);
-                Debug.WriteLine($"Calculated Element =  {layer.Category.Calculator.Calculate(elem, layer, mainSlab)}");
-                //_dbManager.Save(elem);
+                this.CalculateSingle(elem);
             }
-            //if (removed.Count > 0)
-            //{
-            //    Debug.WriteLine("🧹 Removed duplicates:");
-            //    foreach (var e in removed)
-            //        Console.WriteLine($"- {e}");
-            //}
-            //else
-            //{
-            //    Debug.WriteLine("✅ No duplicates found.");
-            //}
+           
         }
         public void CalculateSingle(QSElement elem)
         {
-           
+            Unit_convert_to_m(elem);
+
             var mainSlab = layers.FirstOrDefault(l => l.Category.Code == "MAIN_SLAB");
 
             if (elem == null || elem.Layer == null)
             {
-                Debug.WriteLine("⚠️ Element or its layer is null, skipping calculation.");
+               
                 return;
             }
 
             // Handle multi-line extraction
             if (elem.Layer.is_multi_line_extraction)
             {
-                elem.Length /= 2;
+                elem.Length /= 2d;
             }
 
             // Convert units
-            Unit_convert_to_m(elem.Layer, ex_unit);
+           // Unit_convert_to_m(elem.Layer, ex_unit);
 
             // Perform calculation
             elem.Calc = elem.Layer.Category.Calculator.Calculate(elem, elem.Layer, mainSlab);
 
-            Debug.WriteLine($"Calculated Element = {elem.Calc}");
+           
         }
 
-        private void Unit_convert_to_m(LayerRecord layer,extractionunit ex_unit)
+        private void Unit_convert_to_m(QSElement elem )
         {
-            throw new NotImplementedException();
+            if (elem.Layer.is_area_based)
+            {
+                switch (ex_unit) {
+                    case extractionunit.mm: elem.Length/=1000000d ; break;
+                    case extractionunit.cm: elem.Length /= 10000d; break;
+
+
+                }
+
+            }
+            else
+            {
+                switch (ex_unit)
+                {
+                    case extractionunit.mm: elem.Length /= 1000d; break;
+                    case extractionunit.cm: elem.Length /= 100d; break;
+
+
+                }
+
+            }
         }
 
         //public List<QSElement> multi_line_cleanup(List<QSElement> elements)

@@ -82,7 +82,7 @@ namespace QSPlugin
             x.is_multi_line_extraction = chkIsMultiLineExtraction.Checked;
             x.is_subtract = chkis_add_or_subtract.Checked;
             x.GetBaseLayerName();
-            Debug.WriteLine("THE LAYER CAT CODE IS HELLO FROM THE UI ======   " + x.Category.Code);
+           
             return x;
         }
         private LayerRecord DeleteOrUpdateHelper()

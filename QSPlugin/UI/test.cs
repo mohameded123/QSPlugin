@@ -39,7 +39,7 @@ namespace QSPlugin.UI
         private void LayerForm_Load(object sender, EventArgs e)
         {
             foreach(var l in  CategoryRegistry.GetAll())
-                 Debug.WriteLine("LayerForm_Load      " +l.Name);
+                
             if (LicenseManager.UsageMode == LicenseUsageMode.Designtime)
                 return;
             try
@@ -53,6 +53,7 @@ namespace QSPlugin.UI
                 cb_Building.DisplayMember = "Name";
 
                 cb_Building.SelectedItem= Buildings.FirstOrDefault();
+                cb_Building.SelectedItem = (cb_Building.SelectedItem as Building).Levels.FirstOrDefault();
                 cb_Building.DisplayMember = "name";
 
                 cb_Building.SelectedIndexChanged += (s, ee) =>
@@ -131,7 +132,7 @@ namespace QSPlugin.UI
             x.is_Text_extraction = chb_is_text_extraction.Checked;
 
             x.GetBaseLayerName();
-            Debug.WriteLine("THE LAYER CAT CODE IS HELLO FROM THE UI ======   " + x.Category.Code);
+            
             return x;
         }
         private LayerRecord DeleteOrUpdateHelper()

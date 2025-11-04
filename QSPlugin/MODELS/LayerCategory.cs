@@ -124,8 +124,8 @@ namespace QSPlugin
     {
         public double Calculate(QSElement elem, LayerRecord layer, LayerRecord mainSlab)
         {
-            elem.Height = layer.H_OR_THICKNESS;
-            //Debug.WriteLine("iwas here in mainslab calculator          " + elem.Length * elem.Width * elem.Height);    
+            elem.Height = layer.H_OR_THICKNESS/100;
+           
             double calc = 0;
             if(layer.is_area_based)
                 calc  = elem.Length * elem.Height;
@@ -142,7 +142,7 @@ namespace QSPlugin
         {
             if(layer.IsSlabDeducted)
                 elem.Height = ( layer.H_OR_THICKNESS -mainSlab.H_OR_THICKNESS )/ 100;
-            //Debug.WriteLine("iwas here in mainslab calculator          " + elem.Length * elem.Width * elem.Height);    
+           
             double calc = 0;
             if (layer.is_area_based)
                 calc = (elem.Length) * (elem.Height);

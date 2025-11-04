@@ -50,7 +50,7 @@ namespace QSPlugin
                 _dbManager.Save(record);
                 // get the last inserted record ID
                 record.Id = _dbManager.GetAll<LayerRecord>().Last().Id;
-                // Debug.WriteLine("ksom 7 yaty           " + record.Name);
+                
             }
 
             // Step 2️⃣ — Generate the final AutoCAD layer name including ID
@@ -89,13 +89,13 @@ namespace QSPlugin
 
                 tr.Commit();
             }
-            Debug.WriteLine("HELLO FROM ADD LAYER  THIS IS BEFORE UPDATE  THE LAYR CAT CODE IS  :        " + record.Category.Code);
+           
             // Step 5️⃣ — Update DB with handle and name
             _dbManager.Update(record);
         }
         public string RenameLayerRobust(LayerRecord record)
         {
-            Debug.WriteLine($"fk my lifw    {record.Name}");
+           
             Document doc = Application.DocumentManager.MdiActiveDocument;
             Database db = doc.Database;
 

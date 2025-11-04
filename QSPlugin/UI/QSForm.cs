@@ -21,6 +21,7 @@ namespace QSPlugin
             InitializeComponent();
             cb_ext_unit.DataSource = Enum.GetValues(typeof(extractionunit));
             this.is_Watching = is_Watching;
+            cb_ext_unit.SelectedItem = extractionunit.mm;
         }
 
         private void QSForm_Load(object sender, EventArgs e)
