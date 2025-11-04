@@ -2,6 +2,7 @@
 using Autodesk.AutoCAD.DatabaseServices;
 using QSPlugin;
 using QSPlugin.LOGIC;
+using QSPlugin.MODELS;
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -184,8 +185,44 @@ public class AutoCADWatcher : IDisposable
 
 
 
-   // private readonly Dictionary<string, DateTime> _recentAppends = new Dictionary<string, DateTime>();
-   // private readonly TimeSpan _appendCooldown = TimeSpan.FromMilliseconds(500);
+    // private readonly Dictionary<string, DateTime> _recentAppends = new Dictionary<string, DateTime>();
+    // private readonly TimeSpan _appendCooldown = TimeSpan.FromMilliseconds(500);
+
+
+    public void lenght_area_mapper(Entity ent, extractionunit ext_unit, QSElement elem)
+    {
+        double length = GetEntityLength(ent, ext_unit);
+        double area = GetEntityArea(ent, ext_unit);
+        if (elem.Layer.is_area_based)
+            elem.Length = area; // use area if it exists
+        else
+            elem.Length = length;
+
+
+    }
+
+    private double GetEntityLength(Entity ent, extractionunit ex_unit)
+    {
+        double length = 0;
+        if (ent is Line line)
+            length = line.Length;
+
+        if (ent is Polyline pline)
+            length = pline.Length;
+
+        if (ent is Arc arc)
+            length = arc.Length;
+        return length;
+    }
+
+    private double GetEntityArea(Entity ent, extractionunit ex_unit)
+    {
+        double area = 0;
+        if (ent is Polyline pline && pline.Closed)
+            area = pline.Area;
+        return area;
+    }
+
 
     private void Db_ObjectAppended(object sender, ObjectEventArgs e)
     {
@@ -194,7 +231,7 @@ public class AutoCADWatcher : IDisposable
             if (!(e.DBObject is Entity ent)) return;
             string handle = ent.Handle.ToString();
 
-            Debug.WriteLine($"🟢 APPENDED fired for {handle} ({ent.GetType().Name}) on layer {ent.Layer}");
+           
 
             lock (_lock)
             {
@@ -473,11 +510,13 @@ public class AutoCADWatcher : IDisposable
                 
             };
 
-            var (length, area) = GetEntityGeometries(ent);
-            elem.Length = (area != 0) ? area : length;
-            elem.Width = 0;
-            elem.Height = 0;
-            elem.Calc = 0;
+            //var (length, area) = GetEntityGeometries(ent);
+            //elem.Length = (area != 0) ? area : length;
+            //elem.Width = 0;
+            //elem.Height = 0;
+            //elem.Calc = 0;
+
+            lenght_area_mapper(ent, _engine.ex_unit, elem);
             _engine.CalculateSingle(elem);
            
 

@@ -58,9 +58,7 @@ namespace QSPlugin
                     }
 
                     // Extract geometric data
-                    double length = GetEntityLength(ent , ext_unit);
-                    double area = GetEntityArea(ent, ext_unit);
-
+                   
                     // Create QS Element
                     QSElement elem = new QSElement
                     {
@@ -69,16 +67,10 @@ namespace QSPlugin
                         AutoCADHandle = ent.Handle.ToString(),
                     };
 
-                    // Apply logic from your prompt:
-                    //if (area != 0)
-                    //    elem.Length = area; // use area if it exists
-                    //else
-                    //    elem.Length = length;
-                    if (elem.Layer.is_area_based)
-                        elem.Length = area; // use area if it exists
-                    else
-                        elem.Length = length;
 
+
+                    lenght_area_mapper(ent , ext_unit , elem);
+                   
                     elements.Add(elem);
                     count++;
                 }
@@ -89,8 +81,15 @@ namespace QSPlugin
             ed.WriteMessage($"\nExtracted {elements.Count} QS Elements.");
             return elements;
         }
-        public  void lenght_area_mapper()
+        public  void lenght_area_mapper(Entity ent , extractionunit ext_unit , QSElement elem )
         {
+            double length = GetEntityLength(ent, ext_unit);
+            double area = GetEntityArea(ent, ext_unit);
+            if (elem.Layer.is_area_based)
+                elem.Length = area; // use area if it exists
+            else
+                elem.Length = length;
+
 
         }
         private int ParseLayerId(string layerName)
@@ -110,20 +109,6 @@ namespace QSPlugin
 
             if (ent is Arc arc)
                length = arc.Length;
-            //switch (ex_unit)
-            //{
-            //    case extractionunit.mm: length = length / 1000;
-
-            //        break;
-
-            //    case extractionunit.cm:
-            //        length = length / 100;
-
-            //        break;
-
-            //   default: ; break;
-
-            //}
             return length;
         }
 
@@ -132,22 +117,6 @@ namespace QSPlugin
             double area = 0;
             if (ent is Polyline pline && pline.Closed)
                 area =  pline.Area;
-
-            //switch (ex_unit)
-            //{
-            //    case extractionunit.mm:
-            //        area = area / 1000000;
-
-            //        break;
-
-            //    case extractionunit.cm:
-            //        area = area / 10000;
-
-            //        break;
-
-            //    default:; break;
-
-            //}
             return area;
         }
     }
