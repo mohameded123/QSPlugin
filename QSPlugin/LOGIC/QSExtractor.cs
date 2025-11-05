@@ -1,6 +1,7 @@
 ﻿using Autodesk.AutoCAD.ApplicationServices;
 using Autodesk.AutoCAD.DatabaseServices;
 using Autodesk.AutoCAD.EditorInput;
+using Autodesk.AutoCAD.Geometry;
 using QSPlugin.MODELS;
 using System.Collections.Generic;
 using System.Linq;
@@ -98,19 +99,49 @@ namespace QSPlugin
             return match.Success ? int.Parse(match.Groups[1].Value) : -1;
         }
 
+        //private double GetEntityLength(Entity ent, extractionunit ex_unit)
+        //{
+        //    double length = 0;
+        //    if (ent is Line line)
+        //        length =  line.Length;
+
+        //    if (ent is Polyline pline)
+        //        length =  pline.Length;
+
+        //    if (ent is Arc arc)
+        //       length = arc.Length;
+        //    return length;
+        //}
+
         private double GetEntityLength(Entity ent, extractionunit ex_unit)
         {
             double length = 0;
+
             if (ent is Line line)
-                length =  line.Length;
+                length = line.Length;
 
-            if (ent is Polyline pline)
-                length =  pline.Length;
+            else if (ent is Polyline pline)
+                length = pline.Length;
 
-            if (ent is Arc arc)
-               length = arc.Length;
+            else if (ent is Arc arc)
+                length = arc.Length;
+
+            else if (ent is Mline mline)
+            {
+                // Calculate total length of all line segments in the MLINE
+                double totalLength = 0;
+                for (int i = 1; i < mline.NumberOfVertices; i++)
+                {
+                    Point3d pt1 = mline.VertexAt(i - 1);
+                    Point3d pt2 = mline.VertexAt(i);
+                    totalLength += pt1.DistanceTo(pt2);
+                }
+                length = totalLength;
+            }
+
             return length;
         }
+
 
         private double GetEntityArea(Entity ent, extractionunit ex_unit)
         {

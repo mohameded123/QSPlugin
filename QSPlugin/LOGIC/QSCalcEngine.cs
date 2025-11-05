@@ -47,10 +47,10 @@ namespace QSPlugin
             }
 
             // Handle multi-line extraction
-            if (elem.Layer.is_multi_line_extraction)
-            {
-                elem.Length /= 2d;
-            }
+            //if (elem.Layer.is_multi_line_extraction)
+            //{
+            //    elem.Length /= 2d;
+            //}
 
             // Convert units
            // Unit_convert_to_m(elem.Layer, ex_unit);

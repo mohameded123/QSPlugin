@@ -1,5 +1,6 @@
 ﻿using Autodesk.AutoCAD.ApplicationServices;
 using Autodesk.AutoCAD.DatabaseServices;
+using Autodesk.AutoCAD.Geometry;
 using QSPlugin;
 using QSPlugin.LOGIC;
 using QSPlugin.MODELS;
@@ -97,97 +98,6 @@ public class AutoCADWatcher : IDisposable
         }
     }
 
-    //private void Db_ObjectAppended(object sender, ObjectEventArgs e)
-    //{
-
-
-    //    try
-    //    {
-    //        if (!(e.DBObject is Entity ent)) return;
-    //        var elem = CreateElementFromEntity(ent);
-    //        if (elem == null) return;
-
-    //        lock (_lock)
-    //        {
-
-    //            if (_elements.Any(x => x.AutoCADHandle == elem.AutoCADHandle))
-    //                return;
-
-    //            _elements.Add(elem);
-
-
-    //        }
-
-    //        Task.Run(() =>
-    //        {
-
-
-    //            try {
-    //                //Debug.WriteLine($"saved element is {elem.Name}   {elem.Layer.Name}  {elem.Length}");
-    //                _db.SaveOrUpdate(elem);
-
-    //            }
-    //            catch (Exception exDb) { WriteEditorMessage("DB save failed (append): " + exDb.Message); }
-    //        });
-
-    //        WriteEditorMessage($"Appended entity -> QSElement added: {elem.AutoCADHandle}");
-    //    }
-    //    catch (Exception ex)
-    //    {
-    //        WriteEditorMessage("ObjectAppended handler error: " + ex.Message);
-    //    }
-    //}
-
-    //private void Db_ObjectAppended(object sender, ObjectEventArgs e)
-    //{
-    //    Debug.WriteLine("get added first");
-    //    try
-    //    {
-    //        if (!(e.DBObject is Entity ent)) return;
-
-    //        string handle = ent.Handle.ToString();
-    //        if (_recentHandles.Contains(handle))
-    //            return; // already handled
-
-    //        _recentHandles.Add(handle);
-
-    //        var elem = CreateElementFromEntity(ent);
-    //        if (elem == null) return;
-
-    //        lock (_lock)
-    //        {
-    //            if (_elements.Any(x => x.AutoCADHandle == elem.AutoCADHandle))
-    //                return;
-
-    //            _elements.Add(elem);
-    //        }
-
-    //        Task.Run(() =>
-    //        {
-    //            try { _db.SaveOrUpdate(elem); }
-    //            catch (Exception exDb) { WriteEditorMessage("DB save failed (append): " + exDb.Message); }
-    //        });
-
-    //        WriteEditorMessage($"Appended entity -> QSElement added: {elem.AutoCADHandle}");
-
-    //        // Optional cleanup: remove old handles periodically to prevent growth
-    //        if (_recentHandles.Count > 1000)
-    //            _recentHandles.Clear();
-    //    }
-    //    catch (Exception ex)
-    //    {
-    //        WriteEditorMessage("ObjectAppended handler error: " + ex.Message);
-    //    }
-    //}
-
-
-
-
-
-
-    // private readonly Dictionary<string, DateTime> _recentAppends = new Dictionary<string, DateTime>();
-    // private readonly TimeSpan _appendCooldown = TimeSpan.FromMilliseconds(500);
-
 
     public void lenght_area_mapper(Entity ent, extractionunit ext_unit, QSElement elem)
     {
@@ -201,19 +111,48 @@ public class AutoCADWatcher : IDisposable
 
     }
 
+    //private double GetEntityLength(Entity ent, extractionunit ex_unit)
+    //{
+    //    double length = 0;
+    //    if (ent is Line line)
+    //        length = line.Length;
+
+    //    if (ent is Polyline pline)
+    //        length = pline.Length;
+
+    //    if (ent is Arc arc)
+    //        length = arc.Length;
+    //    return length;
+    //}
     private double GetEntityLength(Entity ent, extractionunit ex_unit)
     {
         double length = 0;
+
         if (ent is Line line)
             length = line.Length;
 
-        if (ent is Polyline pline)
+        else if (ent is Polyline pline)
             length = pline.Length;
 
-        if (ent is Arc arc)
+        else if (ent is Arc arc)
             length = arc.Length;
+
+        else if (ent is Mline mline)
+        {
+            // Calculate total length of all line segments in the MLINE
+            double totalLength = 0;
+            for (int i = 1; i < mline.NumberOfVertices; i++)
+            {
+                Point3d pt1 = mline.VertexAt(i - 1);
+                Point3d pt2 = mline.VertexAt(i);
+                totalLength += pt1.DistanceTo(pt2);
+            }
+            length = totalLength;
+        }
+
         return length;
     }
+
 
     private double GetEntityArea(Entity ent, extractionunit ex_unit)
     {
@@ -341,64 +280,6 @@ public class AutoCADWatcher : IDisposable
             WriteEditorMessage("ObjectErased handler error: " + ex.Message);
         }
     }
-
-    //private void Db_ObjectModified(object sender, ObjectEventArgs e)
-    //{
-    //    Debug.WriteLine("get modifies first");
-
-    //    try
-    //    {
-    //        if (!(e.DBObject is  Entity ent)) return;
-    //        string handle = ent.Handle.ToString();
-
-    //        QSElement found = null;
-    //        lock (_lock)
-    //        {
-    //            found = _elements.FirstOrDefault(x => x.AutoCADHandle == handle);
-    //        }
-
-    //        if (found == null)
-    //        {
-    //            var newElem = CreateElementFromEntity(ent);
-    //            if (newElem != null)
-    //            {
-    //                lock (_lock) {
-
-    //                _engine.CalculateSingle(newElem);    
-    //                _elements.Add(newElem);
-    //                }
-    //                Task.Run(() => { try { _db.Save(newElem); } catch (Exception exDb) { WriteEditorMessage("DB save(modified new) failed: " + exDb.Message); } });
-    //            }
-    //            return;
-    //        }
-
-    //        var (length, area) = GetEntityGeometries(ent);
-    //        found.Length = (area != 0) ? area : length;
-    //        found.AutoCADHandle = handle;
-
-    //        var layerName = ent.Layer;
-    //        var layerRecord = _db.GetAll<LayerRecord>().FirstOrDefault(l => l.Name == layerName || l.GetExportLayerNameWithId() == layerName);
-    //        if (layerRecord != null) found.Layer = layerRecord;
-
-    //        Task.Run(() =>
-    //        {
-    //            try {
-
-    //                _engine.CalculateSingle(found);
-    //                 _db.SaveOrUpdate(found);
-    //            }
-    //            catch (Exception exDb) { WriteEditorMessage("DB update failed (modified): " + exDb.Message); }
-    //        });
-
-    //        WriteEditorMessage($"Entity modified -> QSElement updated: {handle}");
-    //    }
-    //    catch (Exception ex)
-    //    {
-    //        WriteEditorMessage("ObjectModified handler error: " + ex.Message);
-    //    }
-    //}
-
-
 
     private void Db_ObjectModified(object sender, ObjectEventArgs e)
     {
