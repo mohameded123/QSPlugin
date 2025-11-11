@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Linq;
+using System.Windows.Forms;
 
 
 namespace QSPlugin
@@ -14,26 +15,38 @@ namespace QSPlugin
         //  private readonly Dictionary<LayerCategory, IQSCalculator> _calculators;
         public extractionunit ex_unit = extractionunit.mm;
         public List<LayerRecord> layers = new List<LayerRecord>();
-        public QSCalcEngine(DatabaseManager dbManager, extractionunit ex_unit )
+        private string building = "";
+        private string level = "";
+        public QSCalcEngine(DatabaseManager dbManager, extractionunit ex_unit ,string building, string level)
         {
             _dbManager = dbManager;
             this.ex_unit = ex_unit;
             // _calculators = LoadCalculators();
             layers = _dbManager.GetAll<LayerRecord>();
+            this.building = building;
+            this.level = level;
 
-           
+
         }
         public void CalculateAll(List<QSElement> elements)
         {
             //var removed = multi_line_cleanup(elements);
-            var mainSlab = layers.FirstOrDefault(l => l.Category.Code == "MAIN_SLAB");
-
+            //var mainSlab = layers.FirstOrDefault(l => l.Category.Code == "MAIN_SLAB");
+            var mainSlab = layers.Exists(l => l.Category.Code == "MAIN_SLAB" && l.Building == building && l.FloorName == level) ?
+                layers.FirstOrDefault(l => l.Category.Code == "MAIN_SLAB" && l.Building == building && l.FloorName == level) :
+                throw Exception("no maain slab found for this builing and level");
             foreach (var elem in elements)
             {
                 this.CalculateSingle(elem);
             }
            
         }
+
+        private Exception Exception(string v)
+        {
+            throw new NotImplementedException();
+        }
+
         public void CalculateSingle(QSElement elem)
         {
             Unit_convert_to_m(elem);
@@ -47,10 +60,10 @@ namespace QSPlugin
             }
 
             // Handle multi-line extraction
-            if (elem.Layer.is_multi_line_extraction)
-            {
-                elem.Length /= 2d;
-            }
+            //if (elem.Layer.is_multi_line_extraction)
+            //{
+            //    elem.Length /= 2d;
+            //}
 
             // Convert units
            // Unit_convert_to_m(elem.Layer, ex_unit);
@@ -66,8 +79,8 @@ namespace QSPlugin
             if (elem.Layer.is_area_based)
             {
                 switch (ex_unit) {
-                    case extractionunit.mm: elem.Length/=1000000d ; break;
-                    case extractionunit.cm: elem.Length /= 10000d; break;
+                    case extractionunit.mm: elem.Length/=1000000.0 ; break;
+                    case extractionunit.cm: elem.Length /= 10000.0; break;
 
 
                 }
@@ -77,8 +90,8 @@ namespace QSPlugin
             {
                 switch (ex_unit)
                 {
-                    case extractionunit.mm: elem.Length /= 1000d; break;
-                    case extractionunit.cm: elem.Length /= 100d; break;
+                    case extractionunit.mm: elem.Length /= 1000.0; break;
+                    case extractionunit.cm: elem.Length /= 100.0; break;
 
 
                 }

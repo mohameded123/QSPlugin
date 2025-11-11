@@ -38,6 +38,120 @@ namespace QSPlugin
         {
             _dbManager = dbManager;
 
+
+           // sync_layers();
+
+
+
+        }
+        public void sync_layers()
+        {
+
+            var layers = _dbManager.GetAll<LayerRecord>();
+            var doc = Application.DocumentManager.MdiActiveDocument;
+            var db = doc.Database;
+
+            using (DocumentLock docLock = doc.LockDocument())
+            {
+                using (var tr = db.TransactionManager.StartTransaction())
+                {
+                    var lt = (LayerTable)tr.GetObject(db.LayerTableId, OpenMode.ForRead);
+                    foreach (var layer in layers)
+                    {
+                        bool layerExists = false;
+
+                        //// 1. Check by stored handle (if exists)
+                        //if (!string.IsNullOrEmpty(layer.AutoCADHandle))
+                        //{
+                        //    try
+                        //    {
+                        //        Handle handle = new Handle(Convert.ToInt64(layer.AutoCADHandle, 16));
+                        //        ObjectId id = db.GetObjectId(false, handle, 0);
+
+                        //        if (id != ObjectId.Null && id.IsValid)
+                        //        {
+                        //            layerExists = true;
+                        //            continue; // Layer found by handle, skip creation
+                        //        }
+                        //    }
+                        //    catch
+                        //    {
+                        //        // Handle parsing error or invalid handle
+                        //        layerExists = false;
+                        //    }
+                        //}
+
+                        // 2. If not found by handle, check by layer name
+                        if (!layerExists)
+                        {
+                            if (lt.Has(layer.GetExportLayerNameWithId()))
+                            {
+                                layerExists = true;
+
+                                // Update AutoCADHandle in database if missing
+                                ObjectId existingId = lt[layer.GetExportLayerNameWithId()];
+                                using (LayerTableRecord existingLayer = tr.GetObject(existingId, OpenMode.ForRead) as LayerTableRecord)
+                                {
+                                    if (existingLayer != null && string.IsNullOrEmpty(layer.AutoCADHandle))
+                                    {
+                                        layer.AutoCADHandle = existingLayer.Handle.ToString();
+                                        _dbManager.SaveOrUpdate<LayerRecord>(layer);
+                                    }
+                                }
+                                continue; // Layer found by name, skip creation
+                            }
+                        }
+
+                        // 3. If still not found, create a new layer
+                        //if (!layerExists)
+                        //{
+                        //    if (!lt.IsWriteEnabled)
+                        //        lt.UpgradeOpen();
+
+                        //    var newLayer = new LayerTableRecord
+                        //    {
+                        //        Name = layer.Name
+                        //    };
+
+                        //    // Add new layer to AutoCAD
+                        //    ObjectId newLayerId = lt.Add(newLayer);
+                        //    tr.AddNewlyCreatedDBObject(newLayer, true);
+
+                        //    // Save the handle to the database layer record
+                        //    layer.AutoCADHandle = newLayer.Handle.ToString();
+                        //    _dbManager.SaveOrUpdate<LayerRecord>(layer);
+                        //}
+                        // 3. If still not found, create a new layer
+                        if (!layerExists)
+                        {
+                            if (!lt.IsWriteEnabled)
+                                lt.UpgradeOpen();
+
+                            // ✅ Always build export name (with _ID)
+                            string exportName = layer.GetExportLayerNameWithId();
+
+                            var newLayer = new LayerTableRecord
+                            {
+                                Name = exportName
+                            };
+
+                            // Add new layer to AutoCAD
+                            ObjectId newLayerId = lt.Add(newLayer);
+                            tr.AddNewlyCreatedDBObject(newLayer, true);
+
+                            // ✅ Save handle + export name to DB
+                            layer.AutoCADHandle = newLayer.Handle.ToString();
+                            layer.Name = exportName;
+
+                            _dbManager.SaveOrUpdate(layer);
+                        }
+
+                    }
+
+                    tr.Commit();
+
+                }
+            }
         }
         public void AddLayer(LayerRecord record)
         {

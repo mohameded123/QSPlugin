@@ -2,8 +2,11 @@
 using Autodesk.AutoCAD.DatabaseServices;
 using Autodesk.AutoCAD.EditorInput;
 using QSPlugin.MODELS;
+using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Linq;
+using System.Xml.Linq;
 
 namespace QSPlugin
 {
@@ -29,6 +32,7 @@ namespace QSPlugin
                 ed.WriteMessage("\nNo objects selected.");
                 return new List<QSElement>();
             }
+            
 
             List<QSElement> elements = new List<QSElement>();
             List<LayerRecord> layers = _dbManager.GetAll<LayerRecord>();
@@ -79,14 +83,87 @@ namespace QSPlugin
             }
 
             ed.WriteMessage($"\nExtracted {elements.Count} QS Elements.");
+
+            //sort and rename before return
+
+            Rename_elements(elements);
+
+        
             return elements;
         }
-        public  void lenght_area_mapper(Entity ent , extractionunit ext_unit , QSElement elem )
+
+        //private void Rename_elements(List<QSElement> elements)
+        //{
+        //    elements = elements.OrderBy(e => e.Layer.Name).ToList();
+        //    for (int i = 0; i < elements.Count; i++)
+        //    {
+
+        //        if (i == 0)
+        //        {
+        //            elements[i].Name = elements[i].Layer.Name + (i + 1).ToString("D3");
+        //        }
+        //        else if (elements[i].Layer.Name != elements[i - 1].Layer.Name)
+        //        {
+        //            elements[i].Name = elements[i].Layer.Name + (i + 1).ToString("D3");
+        //        }
+        //        else
+        //        {
+        //            // same layer as previous, increment last number
+        //            string prevName = elements[i - 1].Name;
+        //            int underscoreIndex = prevName.LastIndexOf('_');
+        //            if (underscoreIndex >= 0 && int.TryParse(prevName.Substring(underscoreIndex + 1), out int prevNumber))
+        //            {
+        //                elements[i].Name = elements[i].Layer.Name + (prevNumber + 1).ToString("D3");
+        //            }
+        //            else
+        //            {
+        //                elements[i].Name = elements[i].Layer.Name + (i + 1).ToString("D3");
+        //            }
+        //        }
+        //    }
+        //}
+
+        private void Rename_elements(List<QSElement> elements)
+        {
+            // Order elements by layer name
+            elements = elements.OrderBy(e => e.Layer.Name).ToList();
+
+            string currentLayer = null;
+            int counter = 0;
+
+            foreach (var elem in elements)
+            {
+                // When layer changes → reset counter
+                if (elem.Layer.Name != currentLayer)
+                {
+                    currentLayer = elem.Layer.Name;
+                    counter = 1;
+                }
+                else
+                {
+                    counter++;
+                }
+
+                // Assign name: LAYER_001
+                elem.Name = $"{currentLayer}_{counter:D3}";
+            }
+        }
+
+
+        public void lenght_area_mapper(Entity ent , extractionunit ext_unit , QSElement elem )
         {
             double length = GetEntityLength(ent, ext_unit);
             double area = GetEntityArea(ent, ext_unit);
             if (elem.Layer.is_area_based)
-                elem.Length = area; // use area if it exists
+            {
+                if (area==0)
+                {
+                   
+                    area = 1;
+                    
+                }
+                
+                elem.Length = area; } // use area if it exists
             else
                 elem.Length = length;
 
@@ -109,13 +186,28 @@ namespace QSPlugin
 
             if (ent is Arc arc)
                length = arc.Length;
+            if (ent is Autodesk.AutoCAD.DatabaseServices.Mline mline)
+            {
+                // ✅ Calculate MLINE length by summing distances between vertices
+                double mlLength = 0;
+
+                int count = mline.NumberOfVertices;
+                for (int i = 0; i < count - 1; i++)
+                {
+                    var p1 = mline.VertexAt(i);
+                    var p2 = mline.VertexAt(i + 1);
+                    mlLength += p1.DistanceTo(p2);
+                }
+
+                length = mlLength;
+            }
             return length;
         }
 
         private double GetEntityArea(Entity ent, extractionunit ex_unit)
         {
             double area = 0;
-            if (ent is Polyline pline && pline.Closed)
+            if (ent is Polyline pline)
                 area =  pline.Area;
             return area;
         }

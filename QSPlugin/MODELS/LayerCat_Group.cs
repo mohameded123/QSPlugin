@@ -8,6 +8,6 @@ namespace QSPlugin.MODELS
 {
    public enum  LayerCat_Group
     {
-        Slab,column,Beam,Wall,Roof,Foundation, Other
+        Slab,column,Wall,Roof,Foundation, Other
     }
 }

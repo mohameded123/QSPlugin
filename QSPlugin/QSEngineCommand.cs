@@ -45,6 +45,19 @@ namespace QSPlugin
          
         
         }
+        public void ID_db_sentisizer() {
+
+
+            List<LayerRecord> layers  =  _dbManager.GetAll<LayerRecord>();
+            foreach (LayerRecord layer in layers)
+            {
+                layer.Name = layer.GetBaseLayerName();
+                _dbManager.Update<LayerRecord>(layer);
+
+            }
+        
+        
+        }
         public QSEngineCommand()
         {
            
@@ -72,8 +85,9 @@ namespace QSPlugin
          };
             _dbManager = new DatabaseManager();
             _layerManager = new LayerManager(_dbManager);
-            _calcEngine = new QSCalcEngine(_dbManager,extractionunit.mm);
-          
+            _extractor = new QSExtractor(_dbManager);
+          //  ID_db_sentisizer(); 
+
         }
 
         public void Terminate() { }
@@ -101,9 +115,14 @@ namespace QSPlugin
                   .Where(e => e.Layer.Building == building?.Name && e.Layer.FloorName == level?.name)
                   .ToList();
 
-
+                    if(level == null && building.Levels.Count>0)
+                    {
+                        level = building.Levels[0];
+                    }
+                    _calcEngine = new QSCalcEngine(_dbManager, extractionunit.mm, this.building.Name, this.level.name);
 
                     _watcher = new AutoCADWatcher(_dbManager, _calcEngine, this.building, this.level, all);
+
                 };
                 _layerForm.OnLevel_Change += (s, l) => { level = l;
 
@@ -111,6 +130,7 @@ namespace QSPlugin
                      .Where(e => e.Layer.Building == building?.Name && e.Layer.FloorName == level?.name)
                      .ToList();
 
+                    _calcEngine = new QSCalcEngine(_dbManager, extractionunit.mm, this.building.Name, this.level.name);
 
 
                     _watcher = new AutoCADWatcher(_dbManager, _calcEngine, this.building, this.level, all);
@@ -262,7 +282,7 @@ namespace QSPlugin
             {
                 var ws = package.Workbook.Worksheets.Add("QS Data");
                 string[] headers = {
-            "Id", "Layer Name", "Handle", "Length", "Width", "Height", "Calc",
+            "Id", "elem_name" , "Layer Name", "Handle", "Length", "Width", "Height", "Calc",
             "Building", "Floor", "Category", "Unit"
         };
 
@@ -273,16 +293,19 @@ namespace QSPlugin
                 foreach (var e in elements)
                 {
                     ws.Cells[row, 1].Value = e.Id;
-                    ws.Cells[row, 2].Value = e.Layer.Name;
-                    ws.Cells[row, 3].Value = e.AutoCADHandle;
-                    ws.Cells[row, 4].Value = e.Length;
-                    ws.Cells[row, 5].Value = e.Width;
-                    ws.Cells[row, 6].Value = e.Height;
-                    ws.Cells[row, 7].Value = e.Calc;
-                  //  ws.Cells[row, 8].Value = e.Layer.Building.Name?? "sds";
-                    ws.Cells[row, 9].Value = e.Layer.FloorName;
-                    ws.Cells[row, 10].Value = e.Layer.QSCategory;
-                    ws.Cells[row, 11].Value = e.Layer.Unit.ToString();
+                    ws.Cells[row, 2].Value = e.Name;
+                    ws.Cells[row, 3].Value = e.Layer.Name;
+                    ws.Cells[row, 4].Value = e.AutoCADHandle;
+                    ws.Cells[row, 5].Value = e.Length;
+                    ws.Cells[row, 6].Value = e.Width;
+                    ws.Cells[row, 7].Value = e.Height;
+                    ws.Cells[row, 8].Value = e.Calc;
+                   ws.Cells[row, 9].Value = e.Layer.Building;
+                    ws.Cells[row, 10].Value = e.Layer.FloorName;
+                    ws.Cells[row, 11].Value = e.Layer.QSCategory;
+                    ws.Cells[row, 12].Value = e.Layer.Description;
+
+                    ws.Cells[row, 13].Value = e.Layer.Unit.ToString();
                     row++;
                 }
 

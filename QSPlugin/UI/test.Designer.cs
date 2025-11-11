@@ -49,6 +49,12 @@
             this.label5 = new System.Windows.Forms.Label();
             this.chb_is_text_extraction = new System.Windows.Forms.CheckBox();
             this.label6 = new System.Windows.Forms.Label();
+            this.label7 = new System.Windows.Forms.Label();
+            this.label8 = new System.Windows.Forms.Label();
+            this.txt_from_level = new System.Windows.Forms.TextBox();
+            this.txt_to_level = new System.Windows.Forms.TextBox();
+            this.Descreption = new System.Windows.Forms.Label();
+            this.rtxt_Description = new System.Windows.Forms.RichTextBox();
             this.SuspendLayout();
             // 
             // btnAdd
@@ -121,7 +127,7 @@
             // cbCategory
             // 
             this.cbCategory.FormattingEnabled = true;
-            this.cbCategory.Location = new System.Drawing.Point(91, 19);
+            this.cbCategory.Location = new System.Drawing.Point(114, 20);
             this.cbCategory.Name = "cbCategory";
             this.cbCategory.Size = new System.Drawing.Size(121, 24);
             this.cbCategory.TabIndex = 7;
@@ -163,9 +169,9 @@
             this.listViewLayers.FullRowSelect = true;
             this.listViewLayers.GridLines = true;
             this.listViewLayers.HideSelection = false;
-            this.listViewLayers.Location = new System.Drawing.Point(34, 266);
+            this.listViewLayers.Location = new System.Drawing.Point(15, 264);
             this.listViewLayers.Name = "listViewLayers";
-            this.listViewLayers.Size = new System.Drawing.Size(717, 172);
+            this.listViewLayers.Size = new System.Drawing.Size(1134, 331);
             this.listViewLayers.TabIndex = 12;
             this.listViewLayers.UseCompatibleStateImageBehavior = false;
             this.listViewLayers.View = System.Windows.Forms.View.Details;
@@ -245,11 +251,67 @@
             this.label6.TabIndex = 20;
             this.label6.Text = "Layer_Cat";
             // 
+            // label7
+            // 
+            this.label7.AutoSize = true;
+            this.label7.Location = new System.Drawing.Point(473, 102);
+            this.label7.Name = "label7";
+            this.label7.Size = new System.Drawing.Size(74, 16);
+            this.label7.TabIndex = 23;
+            this.label7.Text = "From_level";
+            this.label7.Click += new System.EventHandler(this.label7_Click);
+            // 
+            // label8
+            // 
+            this.label8.AutoSize = true;
+            this.label8.Location = new System.Drawing.Point(660, 90);
+            this.label8.Name = "label8";
+            this.label8.Size = new System.Drawing.Size(60, 16);
+            this.label8.TabIndex = 24;
+            this.label8.Text = "To_level";
+            // 
+            // txt_from_level
+            // 
+            this.txt_from_level.Location = new System.Drawing.Point(458, 121);
+            this.txt_from_level.Name = "txt_from_level";
+            this.txt_from_level.Size = new System.Drawing.Size(100, 22);
+            this.txt_from_level.TabIndex = 25;
+            // 
+            // txt_to_level
+            // 
+            this.txt_to_level.Location = new System.Drawing.Point(647, 121);
+            this.txt_to_level.Name = "txt_to_level";
+            this.txt_to_level.Size = new System.Drawing.Size(100, 22);
+            this.txt_to_level.TabIndex = 26;
+            // 
+            // Descreption
+            // 
+            this.Descreption.AutoSize = true;
+            this.Descreption.Location = new System.Drawing.Point(990, 72);
+            this.Descreption.Name = "Descreption";
+            this.Descreption.Size = new System.Drawing.Size(75, 16);
+            this.Descreption.TabIndex = 28;
+            this.Descreption.Text = "Description";
+            // 
+            // rtxt_Description
+            // 
+            this.rtxt_Description.Location = new System.Drawing.Point(847, 102);
+            this.rtxt_Description.Name = "rtxt_Description";
+            this.rtxt_Description.Size = new System.Drawing.Size(302, 123);
+            this.rtxt_Description.TabIndex = 29;
+            this.rtxt_Description.Text = "";
+            // 
             // test
             // 
             this.AutoScaleDimensions = new System.Drawing.SizeF(8F, 16F);
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
-            this.ClientSize = new System.Drawing.Size(800, 450);
+            this.ClientSize = new System.Drawing.Size(1161, 607);
+            this.Controls.Add(this.rtxt_Description);
+            this.Controls.Add(this.Descreption);
+            this.Controls.Add(this.txt_to_level);
+            this.Controls.Add(this.txt_from_level);
+            this.Controls.Add(this.label8);
+            this.Controls.Add(this.label7);
             this.Controls.Add(this.label6);
             this.Controls.Add(this.chb_is_text_extraction);
             this.Controls.Add(this.label5);
@@ -301,5 +363,11 @@
         private System.Windows.Forms.Label label5;
         private System.Windows.Forms.CheckBox chb_is_text_extraction;
         private System.Windows.Forms.Label label6;
+        private System.Windows.Forms.Label label7;
+        private System.Windows.Forms.Label label8;
+        private System.Windows.Forms.TextBox txt_from_level;
+        private System.Windows.Forms.TextBox txt_to_level;
+        private System.Windows.Forms.Label Descreption;
+        private System.Windows.Forms.RichTextBox rtxt_Description;
     }
 }

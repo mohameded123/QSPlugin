@@ -201,6 +201,19 @@ public class AutoCADWatcher : IDisposable
 
     }
 
+    //private double GetEntityLength(Entity ent, extractionunit ex_unit)
+    //{
+    //    double length = 0;
+    //    if (ent is Line line)
+    //        length = line.Length;
+
+    //    if (ent is Polyline pline)
+    //        length = pline.Length;
+
+    //    if (ent is Arc arc)
+    //        length = arc.Length;
+    //    return length;
+    //}
     private double GetEntityLength(Entity ent, extractionunit ex_unit)
     {
         double length = 0;
@@ -212,9 +225,23 @@ public class AutoCADWatcher : IDisposable
 
         if (ent is Arc arc)
             length = arc.Length;
+        if (ent is Autodesk.AutoCAD.DatabaseServices.Mline mline)
+        {
+            // ✅ Calculate MLINE length by summing distances between vertices
+            double mlLength = 0;
+
+            int count = mline.NumberOfVertices;
+            for (int i = 0; i < count - 1; i++)
+            {
+                var p1 = mline.VertexAt(i);
+                var p2 = mline.VertexAt(i + 1);
+                mlLength += p1.DistanceTo(p2);
+            }
+
+            length = mlLength;
+        }
         return length;
     }
-
     private double GetEntityArea(Entity ent, extractionunit ex_unit)
     {
         double area = 0;

@@ -54,7 +54,7 @@ namespace QSPlugin.UI
 
                 cb_Building.SelectedItem= Buildings.FirstOrDefault();
                 cb_Building.SelectedItem = (cb_Building.SelectedItem as Building).Levels.FirstOrDefault();
-                cb_Building.DisplayMember = "name";
+                cb_level.DisplayMember = "name";
 
                 cb_Building.SelectedIndexChanged += (s, ee) =>
                 {
@@ -130,99 +130,212 @@ namespace QSPlugin.UI
             x.Building = ( cb_Building.SelectedItem as Building ).Name;
             x.FloorName = (cb_level.SelectedItem as Level).name;
             x.is_Text_extraction = chb_is_text_extraction.Checked;
-
+            double fromLevel;
+            double toLevel;
+            Double.TryParse(txt_from_level.Text ,out fromLevel);
+            Double.TryParse(txt_to_level.Text, out toLevel);
+            x.to_level = toLevel;
+            x.from_level = fromLevel;
+            x.Description  = rtxt_Description.Text;
             x.GetBaseLayerName();
             
             return x;
         }
+        //private LayerRecord DeleteOrUpdateHelper()
+        //{
+        //    var record = new LayerRecord();
+        //    var recordType = typeof(LayerRecord);
+        //    var props = recordType.GetProperties(System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance);
+
+        //    // 1️⃣ Extract data from ListView → Dictionary<ColumnName, Value>
+        //    Dictionary<string, string> listViewData = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        //    if (listViewLayers.SelectedItems.Count > 0)
+        //    {
+        //        var selected = listViewLayers.SelectedItems[0];
+        //        for (int i = 0; i < listViewLayers.Columns.Count && i < selected.SubItems.Count; i++)
+        //        {
+        //            string columnName = listViewLayers.Columns[i].Text;
+        //            string value = selected.SubItems[i].Text;
+        //            listViewData[columnName] = value;
+        //        }
+        //    }
+        //    // after building listViewData dictionary...
+        //    var idProp = typeof(LayerRecord).GetProperty("Id");
+        //    if (idProp != null && listViewData.TryGetValue("Id", out var idText) && !string.IsNullOrWhiteSpace(idText))
+        //    {
+        //        var idType = Nullable.GetUnderlyingType(idProp.PropertyType) ?? idProp.PropertyType;
+        //        object parsed = null;
+        //        if (idType == typeof(int) && int.TryParse(idText, out var ii)) parsed = ii;
+        //        else if (idType == typeof(long) && long.TryParse(idText, out var ll)) parsed = ll;
+        //        else if (idType == typeof(Guid) && Guid.TryParse(idText, out var gg)) parsed = gg;
+        //        else parsed = idText; // fallback to raw string
+
+        //        if (parsed != null) idProp.SetValue(record, parsed);
+        //    }
+        //    // 3️⃣ Populate record using ListView + UI controls (UI overrides ListView)
+        //    foreach (var prop in props)
+        //    {
+        //        object value = null;
+        //        var targetType = Nullable.GetUnderlyingType(prop.PropertyType) ?? prop.PropertyType;
+
+        //        // A. Start with ListView value if available
+        //        if (listViewData.TryGetValue(prop.Name, out string listValue) && !string.IsNullOrWhiteSpace(listValue))
+        //        {
+        //            try
+        //            {
+        //                if (targetType.IsEnum)
+        //                {
+        //                    value = Enum.Parse(targetType, listValue);
+        //                }
+        //                else if (targetType == typeof(LayerCategory))
+        //                {
+        //                    var cat = CategoryRegistry.Get(listValue);
+        //                    value = cat; // assign the LayerCategory object itself
+        //                }
+        //                else
+        //                {
+        //                    value = Convert.ChangeType(listValue, targetType);
+        //                }
+        //            }
+        //            catch (Exception ex)
+        //            {
+        //            }
+        //        }
+
+        //        prop.SetValue(record, value);
+        //        prop.SetValue(record, value);
+        //    }
+        //    Double t;
+
+        //    Double.TryParse(txtB.Text, out t);
+        //    record.B = t;
+        //    Double.TryParse(txtH.Text, out t);
+        //    record.H_OR_THICKNESS = t;
+        //    record.is_area_based = chkIsAreaBased.Checked;
+        //    record.is_multi_line_extraction = chkIsMultiLineExtraction.Checked;
+        //    record.is_subtract = chkis_add_or_subtract.Checked;
+        //    record.Building = (cb_Building.SelectedItem as Building).Name;
+        //    record.FloorName = (cb_level.SelectedItem as Level).name;
+
+        //    record.is_Text_extraction = chb_is_text_extraction.Checked;
+
+
+        //    double fromLevel;
+        //    double toLevel;
+        //    Double.TryParse(txt_from_level.Text, out fromLevel);
+        //    Double.TryParse(txt_to_level.Text, out toLevel);
+        //    record.to_level = toLevel;
+        //    record.from_level = fromLevel;
+        //    record.Description = rtxt_Description.Text;
+
+        //    // 4️⃣ Regenerate layer name if category exists
+        //    try
+        //    {
+        //        record.GetBaseLayerName();
+
+        //    }
+        //    catch { }
+
+        //    return record;
+        //}
+
         private LayerRecord DeleteOrUpdateHelper()
         {
             var record = new LayerRecord();
-            var recordType = typeof(LayerRecord);
-            var props = recordType.GetProperties(System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance);
+            var type = typeof(LayerRecord);
+            var props = type.GetProperties(BindingFlags.Public | BindingFlags.Instance);
 
-            // 1️⃣ Extract data from ListView → Dictionary<ColumnName, Value>
-            Dictionary<string, string> listViewData = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            // 1) Extract selected row from ListView
+            var listViewData = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+
             if (listViewLayers.SelectedItems.Count > 0)
             {
                 var selected = listViewLayers.SelectedItems[0];
-                for (int i = 0; i < listViewLayers.Columns.Count && i < selected.SubItems.Count; i++)
+
+                for (int i = 0; i < listViewLayers.Columns.Count; i++)
                 {
-                    string columnName = listViewLayers.Columns[i].Text;
-                    string value = selected.SubItems[i].Text;
-                    listViewData[columnName] = value;
+                    string col = listViewLayers.Columns[i].Text;
+                    string val = selected.SubItems[i].Text;
+                    listViewData[col] = val;
                 }
             }
-            // after building listViewData dictionary...
-            var idProp = typeof(LayerRecord).GetProperty("Id");
-            if (idProp != null && listViewData.TryGetValue("Id", out var idText) && !string.IsNullOrWhiteSpace(idText))
-            {
-                var idType = Nullable.GetUnderlyingType(idProp.PropertyType) ?? idProp.PropertyType;
-                object parsed = null;
-                if (idType == typeof(int) && int.TryParse(idText, out var ii)) parsed = ii;
-                else if (idType == typeof(long) && long.TryParse(idText, out var ll)) parsed = ll;
-                else if (idType == typeof(Guid) && Guid.TryParse(idText, out var gg)) parsed = gg;
-                else parsed = idText; // fallback to raw string
 
-                if (parsed != null) idProp.SetValue(record, parsed);
-            }
-            // 3️⃣ Populate record using ListView + UI controls (UI overrides ListView)
+            // 2) Fill object *except* UI-controlled values
             foreach (var prop in props)
             {
-                object value = null;
-                var targetType = Nullable.GetUnderlyingType(prop.PropertyType) ?? prop.PropertyType;
-
-                // A. Start with ListView value if available
-                if (listViewData.TryGetValue(prop.Name, out string listValue) && !string.IsNullOrWhiteSpace(listValue))
+                // ✅ Skip UI-overridden boolean properties
+                if (prop.Name == nameof(LayerRecord.is_area_based) ||
+                    prop.Name == nameof(LayerRecord.is_multi_line_extraction) ||
+                    prop.Name == nameof(LayerRecord.is_subtract) ||
+                    prop.Name == nameof(LayerRecord.IsSlabDeducted) ||
+                    prop.Name == nameof(LayerRecord.is_Text_extraction))
                 {
-                    try
-                    {
-                        if (targetType.IsEnum)
-                        {
-                            value = Enum.Parse(targetType, listValue);
-                        }
-                        else if (targetType == typeof(LayerCategory))
-                        {
-                            var cat = CategoryRegistry.Get(listValue);
-                            value = cat; // assign the LayerCategory object itself
-                        }
-                        else
-                        {
-                            value = Convert.ChangeType(listValue, targetType);
-                        }
-                    }
-                    catch (Exception ex)
-                    {
-                    }
+                    continue; // do NOT load from ListView
                 }
 
-                prop.SetValue(record, value);
+                // ✅ Handle ID separately
+                if (prop.Name == "Id")
+                {
+                    if (listViewData.TryGetValue("Id", out var idText) &&
+                        int.TryParse(idText, out var id))
+                    {
+                        prop.SetValue(record, id);
+                    }
+                    continue;
+                }
+
+                if (!listViewData.TryGetValue(prop.Name, out string raw) || string.IsNullOrWhiteSpace(raw))
+                    continue;
+
+                object value = null;
+                var target = Nullable.GetUnderlyingType(prop.PropertyType) ?? prop.PropertyType;
+
+                try
+                {
+                    if (target.IsEnum)
+                    {
+                        value = Enum.Parse(target, raw);
+                    }
+                    else if (target == typeof(LayerCategory))
+                    {
+                        value = CategoryRegistry.Get(raw);
+                    }
+                    else
+                    {
+                        value = Convert.ChangeType(raw, target);
+                    }
+                }
+                catch { }
+
                 prop.SetValue(record, value);
             }
-            Double t;
 
-            Double.TryParse(txtB.Text, out t);
-            record.B = t;
-            Double.TryParse(txtH.Text, out t);
-            record.H_OR_THICKNESS = t;
+            // 3) ✅ Override with UI controls (these always override ListView)
+            double.TryParse(txtB.Text, out var b); record.B = b;
+            double.TryParse(txtH.Text, out var h); record.H_OR_THICKNESS = h;
+
             record.is_area_based = chkIsAreaBased.Checked;
             record.is_multi_line_extraction = chkIsMultiLineExtraction.Checked;
             record.is_subtract = chkis_add_or_subtract.Checked;
-            record.Building = (cb_Building.SelectedItem as Building).Name;
-            record.FloorName = (cb_level.SelectedItem as Level).name;
-
+            record.IsSlabDeducted = chkIsSlabDeducted.Checked;
             record.is_Text_extraction = chb_is_text_extraction.Checked;
 
-            // 4️⃣ Regenerate layer name if category exists
-            try
-            {
-                record.GetBaseLayerName();
+            record.Building = (cb_Building.SelectedItem as Building)?.Name;
+            record.FloorName = (cb_level.SelectedItem as Level)?.name;
 
-            }
-            catch { }
+            double.TryParse(txt_from_level.Text, out var fromLevel); record.from_level = fromLevel;
+            double.TryParse(txt_to_level.Text, out var toLevel); record.to_level = toLevel;
+
+            record.Description = rtxt_Description.Text;
+
+            // 4) Re-generate layer name (optional)
+            try { record.GetBaseLayerName(); } catch { }
 
             return record;
         }
+
+
+
         public void RefreshLayerList(List<LayerRecord> layers)
         {
             if (layers == null || _layerProps == null) return;
@@ -270,6 +383,16 @@ namespace QSPlugin.UI
         {
             var selected_level = cb_level.SelectedItem;
             OnLevel_Change?.Invoke(this, selected_level as Level);
+        }
+
+        private void label7_Click(object sender, EventArgs e)
+        {
+
+        }
+
+        private void textBox1_TextChanged(object sender, EventArgs e)
+        {
+
         }
     }
 }
