@@ -25,15 +25,22 @@ namespace QSPlugin.UI
 
         public List<Building> Buildings { get; set; }
 
+        public Building building { get; set; }
+        public Level level { get; set; }
+
         private PropertyInfo[] _layerProps; // cache LayerRecord properties
 
-        public test(List<Building> Buildings)
+        public test(List<Building> Buildings , Building building , Level level)
         {
             this.Buildings = Buildings;
             
             InitializeComponent();
             // Wire form events
             this.Load += LayerForm_Load;
+            this.building = building;
+            this.level = level;
+
+
         }
 
         private void LayerForm_Load(object sender, EventArgs e)
@@ -52,8 +59,16 @@ namespace QSPlugin.UI
                 cb_Building.DataSource = Buildings;
                 cb_Building.DisplayMember = "Name";
 
-                cb_Building.SelectedItem= Buildings.FirstOrDefault();
-                cb_Building.SelectedItem = (cb_Building.SelectedItem as Building).Levels.FirstOrDefault();
+                //cb_Building.SelectedItem= Buildings.FirstOrDefault();
+
+
+                cb_Building.SelectedItem = building;
+                cb_level.DataSource = building.Levels;
+
+                //cb_level.SelectedItem = (cb_Building.SelectedItem as Building).Levels.FirstOrDefault();
+                cb_level.SelectedItem = level;
+
+
                 cb_level.DisplayMember = "name";
 
                 cb_Building.SelectedIndexChanged += (s, ee) =>
@@ -203,7 +218,7 @@ namespace QSPlugin.UI
         //        }
 
         //        prop.SetValue(record, value);
-        //        prop.SetValue(record, value);
+       
         //    }
         //    Double t;
 
@@ -375,13 +390,15 @@ namespace QSPlugin.UI
 
         private void cb_Building_SelectedIndexChanged(object sender, EventArgs e)
         {
-          var selected_Building =   cb_Building.SelectedItem;
+            var selected_Building = cb_Building.SelectedItem;
+            this.building.Name = (selected_Building as Building).Name;
             Onbuilding_Change?.Invoke(this, selected_Building as Building); 
         }
 
         private void cb_level_SelectedIndexChanged(object sender, EventArgs e)
         {
             var selected_level = cb_level.SelectedItem;
+            this.level.name = (selected_level as Level).name;
             OnLevel_Change?.Invoke(this, selected_level as Level);
         }
 
@@ -394,5 +411,88 @@ namespace QSPlugin.UI
         {
 
         }
+
+        private void listViewLayers_SelectedIndexChanged(object sender, EventArgs e)
+        {
+            var record = new LayerRecord();
+            var recordType = typeof(LayerRecord);
+            var props = recordType.GetProperties(System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance);
+
+            // 1️⃣ Extract data from ListView → Dictionary<ColumnName, Value>
+            Dictionary<string, string> listViewData = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            if (listViewLayers.SelectedItems.Count > 0)
+            {
+                var selected = listViewLayers.SelectedItems[0];
+                for (int i = 0; i < listViewLayers.Columns.Count && i < selected.SubItems.Count; i++)
+                {
+                    string columnName = listViewLayers.Columns[i].Text;
+                    string value = selected.SubItems[i].Text;
+                    listViewData[columnName] = value;
+                }
+            }
+            // after building listViewData dictionary...
+            var idProp = typeof(LayerRecord).GetProperty("Id");
+            if (idProp != null && listViewData.TryGetValue("Id", out var idText) && !string.IsNullOrWhiteSpace(idText))
+            {
+                var idType = Nullable.GetUnderlyingType(idProp.PropertyType) ?? idProp.PropertyType;
+                object parsed = null;
+                if (idType == typeof(int) && int.TryParse(idText, out var ii)) parsed = ii;
+                else if (idType == typeof(long) && long.TryParse(idText, out var ll)) parsed = ll;
+                else if (idType == typeof(Guid) && Guid.TryParse(idText, out var gg)) parsed = gg;
+                else parsed = idText; // fallback to raw string
+
+                if (parsed != null) idProp.SetValue(record, parsed);
+            }
+            // 3️⃣ Populate record using ListView + UI controls (UI overrides ListView)
+            foreach (var prop in props)
+            {
+                object value = null;
+                var targetType = Nullable.GetUnderlyingType(prop.PropertyType) ?? prop.PropertyType;
+
+                // A. Start with ListView value if available
+                if (listViewData.TryGetValue(prop.Name, out string listValue) && !string.IsNullOrWhiteSpace(listValue))
+                {
+                    try
+                    {
+                        if (targetType.IsEnum)
+                        {
+                            value = Enum.Parse(targetType, listValue);
+                        }
+                        else if (targetType == typeof(LayerCategory))
+                        {
+                            var cat = CategoryRegistry.Get(listValue);
+                            value = cat; // assign the LayerCategory object itself
+                        }
+                        else
+                        {
+                            value = Convert.ChangeType(listValue, targetType);
+                        }
+                    }
+                    catch (Exception ex)
+                    {
+                    }
+                }
+
+                prop.SetValue(record, value);
+            }
+
+            cbCategory.SelectedItem = record.Category;
+            chkIsSlabDeducted.Checked = record.IsSlabDeducted;
+            chkIsAreaBased.Checked = record.is_area_based;
+             chkIsMultiLineExtraction.Checked = record.is_multi_line_extraction;
+            chkis_add_or_subtract.Checked = record.is_subtract;
+
+
+            txtB.Text = record .B.ToString();
+            txtH.Text = record.H_OR_THICKNESS.ToString();
+
+             txt_from_level.Text = record.from_level.ToString();
+             txt_to_level.Text = record.to_level.ToString();
+
+
+             rtxt_Description.Text = record.Description;
+
+
     }
+}
 }

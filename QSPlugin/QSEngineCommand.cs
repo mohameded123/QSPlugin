@@ -48,7 +48,6 @@ namespace QSPlugin
         public void ID_db_sentisizer() {
 
 
-            List<LayerRecord> layers  =  _dbManager.GetAll<LayerRecord>();
             foreach (LayerRecord layer in layers)
             {
                 layer.Name = layer.GetBaseLayerName();
@@ -83,7 +82,12 @@ namespace QSPlugin
              }
 
          };
+            this.building = _buildings.FirstOrDefault();
+            this.level = building.Levels.FirstOrDefault();
+
             _dbManager = new DatabaseManager();
+            layers = _dbManager.GetAll<LayerRecord>().Where<LayerRecord>((l) => l.Building == building.Name && l.FloorName == level.name).ToList();
+
             _layerManager = new LayerManager(_dbManager);
             _extractor = new QSExtractor(_dbManager);
           //  ID_db_sentisizer(); 
@@ -103,7 +107,7 @@ namespace QSPlugin
 
             if (_layerForm == null || _layerForm.IsDisposed)
             {
-                _layerForm = new test(_buildings);
+                _layerForm = new test(_buildings , building, level);
 
                 //_layerForm = new LayerForm();
 
@@ -111,6 +115,13 @@ namespace QSPlugin
                 _layerForm.UpdateLayerRequested += OnUpdateLayer;
                 _layerForm.DeleteLayerRequested += OnDeleteLayer;
                 _layerForm.Onbuilding_Change += (s, b) => { building = b;
+
+                    layers = _dbManager.GetAll<LayerRecord>().Where<LayerRecord>((l) => l.Building == building.Name && l.FloorName == level.name).ToList();
+                    _layerForm.RefreshLayerList(layers);
+
+                    layers = _dbManager.GetAll<LayerRecord>().Where<LayerRecord>((l) => l.Building == building.Name && l.FloorName == level.name).ToList();
+                    _layerForm.RefreshLayerList(layers);
+                    Debug.WriteLine("command ui props synch check" +this.building.Name);
                     var all = _dbManager.GetAll<QSElement>()
                   .Where(e => e.Layer.Building == building?.Name && e.Layer.FloorName == level?.name)
                   .ToList();
@@ -125,6 +136,8 @@ namespace QSPlugin
 
                 };
                 _layerForm.OnLevel_Change += (s, l) => { level = l;
+                    layers = _dbManager.GetAll<LayerRecord>().Where<LayerRecord>((ll) => ll.Building == building.Name && ll.FloorName == level.name).ToList();
+                    _layerForm.RefreshLayerList(layers);
 
                     var all = _dbManager.GetAll<QSElement>()
                      .Where(e => e.Layer.Building == building?.Name && e.Layer.FloorName == level?.name)
@@ -140,7 +153,7 @@ namespace QSPlugin
 
             // _layerForm.RefreshLayerList(_dbManager.GetAll<LayerRecord>());
             Application.ShowModelessDialog(_layerForm);
-            _layerForm.RefreshLayerList(_dbManager.GetAll<LayerRecord>());
+            _layerForm.RefreshLayerList(layers);
 
         }
         private void OnAddLayer(object sender, LayerRecord record)

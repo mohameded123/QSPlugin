@@ -175,6 +175,7 @@
             this.listViewLayers.TabIndex = 12;
             this.listViewLayers.UseCompatibleStateImageBehavior = false;
             this.listViewLayers.View = System.Windows.Forms.View.Details;
+            this.listViewLayers.SelectedIndexChanged += new System.EventHandler(this.listViewLayers_SelectedIndexChanged);
             // 
             // cb_Building
             // 
