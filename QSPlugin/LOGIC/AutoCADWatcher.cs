@@ -8,6 +8,7 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.Linq;
 using System.Threading.Tasks;
+using System.Xml.Linq;
 
 public class AutoCADWatcher : IDisposable
 {
@@ -425,7 +426,24 @@ public class AutoCADWatcher : IDisposable
     //    }
     //}
 
+    public void rename_element(QSElement elem, List<QSElement> allElements)
+    {
+        if (elem == null || elem.Layer == null || string.IsNullOrWhiteSpace(elem.Layer.Name))
+            return;
 
+        string currentLayer = elem.Layer.Name;
+
+        // Filter only elements on the same layer
+        var sameLayerElems = allElements
+            .Where(e => e.Layer?.Name == currentLayer && e != elem)
+            .OrderBy(e => e.Name)
+            .ToList();
+
+        int counter = sameLayerElems.Count + 1;
+
+        // Assign the name in the same style: LAYER_001
+        elem.Name = $"{currentLayer}_{counter:D3}";
+    }
 
     private void Db_ObjectModified(object sender, ObjectEventArgs e)
     {
@@ -546,7 +564,7 @@ public class AutoCADWatcher : IDisposable
             lenght_area_mapper(ent, _engine.ex_unit, elem);
             _engine.CalculateSingle(elem);
            
-
+            rename_element(elem, _elements);
             return elem;
         }
         catch(Exception ex)

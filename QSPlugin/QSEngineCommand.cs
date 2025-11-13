@@ -103,7 +103,6 @@ namespace QSPlugin
         [CommandMethod("LAYERSMANAGER")]
         public void OpenLayerForm()
         {
-            
 
             if (_layerForm == null || _layerForm.IsDisposed)
             {
