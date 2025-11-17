@@ -8,7 +8,6 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.Linq;
 using System.Threading.Tasks;
-using System.Xml.Linq;
 
 public class AutoCADWatcher : IDisposable
 {
@@ -28,7 +27,7 @@ public class AutoCADWatcher : IDisposable
 
     public bool IsWatching { get { return _isWatching; } set { _isWatching = value; } }
 
-    public AutoCADWatcher(DatabaseManager db, QSCalcEngine qSCalcEngine, Building currentBuilding, Level currentLevel , List<QSElement> filterd_qslist)
+    public AutoCADWatcher(DatabaseManager db, QSCalcEngine qSCalcEngine, Building currentBuilding, Level currentLevel, List<QSElement> filterd_qslist)
     {
         _db = db ?? throw new ArgumentNullException(nameof(db));
         _elements = filterd_qslist ?? throw new ArgumentNullException(nameof(filterd_qslist));
@@ -39,7 +38,7 @@ public class AutoCADWatcher : IDisposable
 
     public void StartWatching()
     {
-       // if (!_isWatching) return;
+        // if (!_isWatching) return;
         try
         {
             Document doc = Application.DocumentManager.MdiActiveDocument;
@@ -77,7 +76,7 @@ public class AutoCADWatcher : IDisposable
 
     public void StopWatching()
     {
-       // if (!_isWatching) return;
+        // if (!_isWatching) return;
         try
         {
             Document doc = Application.DocumentManager.MdiActiveDocument;
@@ -97,99 +96,6 @@ public class AutoCADWatcher : IDisposable
             WriteEditorMessage("Failed to stop AutoCADWatcher: " + ex.Message);
         }
     }
-
-    //private void Db_ObjectAppended(object sender, ObjectEventArgs e)
-    //{
-
-
-    //    try
-    //    {
-    //        if (!(e.DBObject is Entity ent)) return;
-    //        var elem = CreateElementFromEntity(ent);
-    //        if (elem == null) return;
-
-    //        lock (_lock)
-    //        {
-
-    //            if (_elements.Any(x => x.AutoCADHandle == elem.AutoCADHandle))
-    //                return;
-
-    //            _elements.Add(elem);
-
-
-    //        }
-
-    //        Task.Run(() =>
-    //        {
-
-
-    //            try {
-    //                //Debug.WriteLine($"saved element is {elem.Name}   {elem.Layer.Name}  {elem.Length}");
-    //                _db.SaveOrUpdate(elem);
-
-    //            }
-    //            catch (Exception exDb) { WriteEditorMessage("DB save failed (append): " + exDb.Message); }
-    //        });
-
-    //        WriteEditorMessage($"Appended entity -> QSElement added: {elem.AutoCADHandle}");
-    //    }
-    //    catch (Exception ex)
-    //    {
-    //        WriteEditorMessage("ObjectAppended handler error: " + ex.Message);
-    //    }
-    //}
-
-    //private void Db_ObjectAppended(object sender, ObjectEventArgs e)
-    //{
-    //    Debug.WriteLine("get added first");
-    //    try
-    //    {
-    //        if (!(e.DBObject is Entity ent)) return;
-
-    //        string handle = ent.Handle.ToString();
-    //        if (_recentHandles.Contains(handle))
-    //            return; // already handled
-
-    //        _recentHandles.Add(handle);
-
-    //        var elem = CreateElementFromEntity(ent);
-    //        if (elem == null) return;
-
-    //        lock (_lock)
-    //        {
-    //            if (_elements.Any(x => x.AutoCADHandle == elem.AutoCADHandle))
-    //                return;
-
-    //            _elements.Add(elem);
-    //        }
-
-    //        Task.Run(() =>
-    //        {
-    //            try { _db.SaveOrUpdate(elem); }
-    //            catch (Exception exDb) { WriteEditorMessage("DB save failed (append): " + exDb.Message); }
-    //        });
-
-    //        WriteEditorMessage($"Appended entity -> QSElement added: {elem.AutoCADHandle}");
-
-    //        // Optional cleanup: remove old handles periodically to prevent growth
-    //        if (_recentHandles.Count > 1000)
-    //            _recentHandles.Clear();
-    //    }
-    //    catch (Exception ex)
-    //    {
-    //        WriteEditorMessage("ObjectAppended handler error: " + ex.Message);
-    //    }
-    //}
-
-
-
-
-
-
-    // private readonly Dictionary<string, DateTime> _recentAppends = new Dictionary<string, DateTime>();
-    // private readonly TimeSpan _appendCooldown = TimeSpan.FromMilliseconds(500);
-
-
     public void lenght_area_mapper(Entity ent, extractionunit ext_unit, QSElement elem)
     {
         double length = GetEntityLength(ent, ext_unit);
@@ -259,7 +165,7 @@ public class AutoCADWatcher : IDisposable
             if (!(e.DBObject is Entity ent)) return;
             string handle = ent.Handle.ToString();
 
-           
+
 
             lock (_lock)
             {
@@ -333,7 +239,7 @@ public class AutoCADWatcher : IDisposable
     {
         try
         {
-            if (!(e.DBObject is  Entity ent)) return;
+            if (!(e.DBObject is Entity ent)) return;
             string handle = ent.Handle.ToString();
 
             QSElement found = null;
@@ -552,7 +458,7 @@ public class AutoCADWatcher : IDisposable
             {
                 AutoCADHandle = ent.Handle.ToString(),
                 Layer = MapLayerByAutoCADName(ent.Layer),
-                
+
             };
 
             //var (length, area) = GetEntityGeometries(ent);
@@ -563,14 +469,14 @@ public class AutoCADWatcher : IDisposable
 
             lenght_area_mapper(ent, _engine.ex_unit, elem);
             _engine.CalculateSingle(elem);
-           
+
             rename_element(elem, _elements);
             return elem;
         }
-        catch(Exception ex)
+        catch (Exception ex)
         {
             throw new Exception(ex.Message);
-          //  return null;
+            //  return null;
         }
     }
 
@@ -590,23 +496,23 @@ public class AutoCADWatcher : IDisposable
 
     private LayerRecord MapLayerByAutoCADName(string acadLayerName)
     {
-       
+
         if (string.IsNullOrWhiteSpace(acadLayerName)) return null;
 
         var layers = _db.GetAll<LayerRecord>()
             .Where(l => l.Building == _currentBuilding?.Name && l.FloorName == _currentLevel?.name)
             .ToList();
 
-     
+
         var exact = layers.FirstOrDefault(l => l.Name == acadLayerName);
 
         if (exact != null) return exact;
 
         var baseName = StripIdSuffix(acadLayerName);
-     
+
 
         exact = layers.FirstOrDefault(l => l.GetBaseLayerName() == baseName || l.Name == baseName);
-       
+
         return exact;
     }
 

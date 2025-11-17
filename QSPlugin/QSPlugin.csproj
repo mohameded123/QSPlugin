@@ -135,6 +135,7 @@
   </ItemGroup>
   <ItemGroup>
     <Compile Include="DATABASE\DatabaseManager.cs" />
+    <Compile Include="DATABASE\Repo.cs" />
     <Compile Include="LOGIC\AutoCADWatcher.cs" />
     <Compile Include="MODELS\Building.cs" />
     <Compile Include="MODELS\Column.cs" />

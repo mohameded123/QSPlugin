@@ -4,7 +4,6 @@ using Autodesk.AutoCAD.EditorInput;
 using QSPlugin.MODELS;
 using System;
 using System.Collections.Generic;
-using System.Diagnostics;
 using System.Linq;
 using System.Xml.Linq;
 
@@ -32,8 +31,6 @@ namespace QSPlugin
                 ed.WriteMessage("\nNo objects selected.");
                 return new List<QSElement>();
             }
-            
-
             List<QSElement> elements = new List<QSElement>();
             List<LayerRecord> layers = _dbManager.GetAll<LayerRecord>();
 
@@ -47,12 +44,8 @@ namespace QSPlugin
                     Entity ent = tr.GetObject(selObj.ObjectId, OpenMode.ForRead) as Entity;
                     if (ent == null) continue;
 
-                    // Validate layer
-                    //LayerRecord layerRecord = layers.FirstOrDefault(l => l.Name == ent.Layer);
-
-                    // string layerName = ent.Layer ;
-                    // int id = ParseLayerId(layerName);
                     int id = LayerRecord.ExtractIdFromLayerName(ent.Layer);
+                    
                     LayerRecord layerRecord = layers.FirstOrDefault(l => l.Id == id);
 
                     if (layerRecord == null)
@@ -62,7 +55,7 @@ namespace QSPlugin
                     }
 
                     // Extract geometric data
-                   
+
                     // Create QS Element
                     QSElement elem = new QSElement
                     {
@@ -73,8 +66,8 @@ namespace QSPlugin
 
 
 
-                    lenght_area_mapper(ent , ext_unit , elem);
-                   
+                    lenght_area_mapper(ent, ext_unit, elem);
+
                     elements.Add(elem);
                     count++;
                 }
@@ -88,40 +81,12 @@ namespace QSPlugin
 
             Rename_elements(elements);
 
-        
+
             return elements;
         }
 
-        //private void Rename_elements(List<QSElement> elements)
-        //{
-        //    elements = elements.OrderBy(e => e.Layer.Name).ToList();
-        //    for (int i = 0; i < elements.Count; i++)
-        //    {
 
-        //        if (i == 0)
-        //        {
-        //            elements[i].Name = elements[i].Layer.Name + (i + 1).ToString("D3");
-        //        }
-        //        else if (elements[i].Layer.Name != elements[i - 1].Layer.Name)
-        //        {
-        //            elements[i].Name = elements[i].Layer.Name + (i + 1).ToString("D3");
-        //        }
-        //        else
-        //        {
-        //            // same layer as previous, increment last number
-        //            string prevName = elements[i - 1].Name;
-        //            int underscoreIndex = prevName.LastIndexOf('_');
-        //            if (underscoreIndex >= 0 && int.TryParse(prevName.Substring(underscoreIndex + 1), out int prevNumber))
-        //            {
-        //                elements[i].Name = elements[i].Layer.Name + (prevNumber + 1).ToString("D3");
-        //            }
-        //            else
-        //            {
-        //                elements[i].Name = elements[i].Layer.Name + (i + 1).ToString("D3");
-        //            }
-        //        }
-        //    }
-        //}
+ 
 
         private void Rename_elements(List<QSElement> elements)
         {
@@ -133,6 +98,10 @@ namespace QSPlugin
 
             foreach (var elem in elements)
             {
+                if(elem.Layer.is_Text_extraction)
+                {
+                    continue;
+                }
                 // When layer changes → reset counter
                 if (elem.Layer.Name != currentLayer)
                 {
@@ -148,28 +117,58 @@ namespace QSPlugin
                 elem.Name = $"{currentLayer}_{counter:D3}";
             }
         }
-        
 
 
-        public void lenght_area_mapper(Entity ent , extractionunit ext_unit , QSElement elem )
+
+        public void lenght_area_mapper(Entity ent, extractionunit ext_unit, QSElement elem)
         {
             double length = GetEntityLength(ent, ext_unit);
             double area = GetEntityArea(ent, ext_unit);
-            if (elem.Layer.is_area_based)
+       
+             if(elem.Layer.is_Text_extraction)
             {
-                if (area==0)
+                if (ent is DBText dbText)
                 {
                    
-                    area = 1;
+                         qs_elem_colmn_nameing(dbText.TextString , elem);
                     
+                 
                 }
-                
-                elem.Length = area; } // use area if it exists
+                else if (ent is MText mText)
+                {
+
+                    // elem.Length = textValue;
+                    qs_elem_colmn_nameing(mText.Text, elem);
+
+                }
+
+
+            }
+            else if (elem.Layer.is_area_based)
+            {
+                //if (area == 0)
+                //{
+
+                //    area = 1;
+
+                //}
+
+                elem.Length = area;
+            } // use area if it exists
             else
-                elem.Length = length;
+              elem.Length = length;
 
 
         }
+
+        private void qs_elem_colmn_nameing(string textString , QSElement elem)
+        {
+            //var name = textString+"_"+ elem.Layer.from_level + "to" + elem.Layer.to_level ;
+            var name = textString;
+
+            elem.Name = name;
+        }
+
         private int ParseLayerId(string layerName)
         {
             var match = System.Text.RegularExpressions.Regex.Match(layerName, @"_ID(\d+)$");
@@ -180,13 +179,13 @@ namespace QSPlugin
         {
             double length = 0;
             if (ent is Line line)
-                length =  line.Length;
+                length = line.Length;
 
             if (ent is Polyline pline)
-                length =  pline.Length;
+                length = pline.Length;
 
             if (ent is Arc arc)
-               length = arc.Length;
+                length = arc.Length;
             if (ent is Autodesk.AutoCAD.DatabaseServices.Mline mline)
             {
                 // ✅ Calculate MLINE length by summing distances between vertices
@@ -209,7 +208,7 @@ namespace QSPlugin
         {
             double area = 0;
             if (ent is Polyline pline)
-                area =  pline.Area;
+                area = pline.Area;
             return area;
         }
     }

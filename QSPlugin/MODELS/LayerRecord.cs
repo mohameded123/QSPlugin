@@ -1,5 +1,4 @@
-﻿using QSPlugin.LOGIC;
-using SQLite;
+﻿using SQLite;
 using System;
 using System.ComponentModel.DataAnnotations.Schema;
 

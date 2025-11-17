@@ -1,10 +1,7 @@
-﻿using Autodesk.AutoCAD.DatabaseServices;
-using QSPlugin.MODELS;
+﻿using QSPlugin.MODELS;
 using System;
 using System.Collections.Generic;
-using System.Diagnostics;
 using System.Linq;
-using System.Windows.Forms;
 
 
 namespace QSPlugin
@@ -17,7 +14,7 @@ namespace QSPlugin
         public List<LayerRecord> layers = new List<LayerRecord>();
         private string building = "";
         private string level = "";
-        public QSCalcEngine(DatabaseManager dbManager, extractionunit ex_unit ,string building, string level)
+        public QSCalcEngine(DatabaseManager dbManager, extractionunit ex_unit, string building, string level)
         {
             _dbManager = dbManager;
             this.ex_unit = ex_unit;
@@ -39,7 +36,7 @@ namespace QSPlugin
             {
                 this.CalculateSingle(elem);
             }
-           
+
         }
 
         private Exception Exception(string v)
@@ -55,7 +52,7 @@ namespace QSPlugin
 
             if (elem == null || elem.Layer == null)
             {
-               
+
                 return;
             }
 
@@ -66,20 +63,21 @@ namespace QSPlugin
             //}
 
             // Convert units
-           // Unit_convert_to_m(elem.Layer, ex_unit);
+            // Unit_convert_to_m(elem.Layer, ex_unit);
 
             // Perform calculation
             elem.Calc = elem.Layer.Category.Calculator.Calculate(elem, elem.Layer, mainSlab);
 
-           
+
         }
 
-        private void Unit_convert_to_m(QSElement elem )
+        private void Unit_convert_to_m(QSElement elem)
         {
             if (elem.Layer.is_area_based)
             {
-                switch (ex_unit) {
-                    case extractionunit.mm: elem.Length/=1000000.0 ; break;
+                switch (ex_unit)
+                {
+                    case extractionunit.mm: elem.Length /= 1000000.0; break;
                     case extractionunit.cm: elem.Length /= 10000.0; break;
 
 

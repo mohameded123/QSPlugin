@@ -1,7 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.ComponentModel;
-using System.Diagnostics;
 using System.Reflection;
 using System.Windows.Forms;
 
@@ -82,7 +81,7 @@ namespace QSPlugin
             x.is_multi_line_extraction = chkIsMultiLineExtraction.Checked;
             x.is_subtract = chkis_add_or_subtract.Checked;
             x.GetBaseLayerName();
-           
+
             return x;
         }
         private LayerRecord DeleteOrUpdateHelper()

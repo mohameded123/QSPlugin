@@ -1,14 +1,11 @@
 ﻿using QSPlugin.LOGIC;
+using QSPlugin.MODELS;
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Data;
-using System.Diagnostics;
-using System.Drawing;
 using System.Linq;
 using System.Reflection;
-using System.Text;
-using System.Threading.Tasks;
 using System.Windows.Forms;
 
 namespace QSPlugin.UI
@@ -23,36 +20,57 @@ namespace QSPlugin.UI
 
         public event EventHandler<Level> OnLevel_Change;
 
+        public event EventHandler<LayerCat_Group> OnLayerCat_Group_change;
+
         public List<Building> Buildings { get; set; }
 
         public Building building { get; set; }
         public Level level { get; set; }
+        public LayerCat_Group layercat_group { get; set; }
+
+        public event EventHandler show_column_scedulle;
 
         private PropertyInfo[] _layerProps; // cache LayerRecord properties
-
-        public test(List<Building> Buildings , Building building , Level level)
+        private List<LayerCategory> _layerCategories;
+        public test(List<Building> Buildings, Building building, Level level, LayerCat_Group lg)
         {
             this.Buildings = Buildings;
-            
+
             InitializeComponent();
             // Wire form events
             this.Load += LayerForm_Load;
             this.building = building;
             this.level = level;
 
+            layercat_group = lg;
+            _layerCategories = CategoryRegistry.GetAll().Where(lc => lc.Group.Equals(layercat_group)).ToList();
 
         }
+        public void refresh_layer_cat()
+        {
+            //var l = CategoryRegistry.GetAll().Where(lc => lc.Group.Equals(layercat_group)).ToList();
+            //_layerCategories.Clear();
+            //for (int i = 0; i < l.Count; i++) { 
+            //_layerCategories.Add(l[i]);
+            //}
 
+            _layerCategories = CategoryRegistry.GetAll().Where(lc => lc.Group.Equals(layercat_group)).ToList();
+            cbCategory.DataSource = _layerCategories;
+            cbCategory.Text = "";
+            cbCategory.SelectedItem = _layerCategories.FirstOrDefault();
+            cbCategory.DisplayMember = "Name";  // what shows in the dropdown
+            cbCategory.ValueMember = "Code";
+        }
         private void LayerForm_Load(object sender, EventArgs e)
         {
-            foreach(var l in  CategoryRegistry.GetAll())
-                
-            if (LicenseManager.UsageMode == LicenseUsageMode.Designtime)
-                return;
+            foreach (var l in CategoryRegistry.GetAll())
+
+                if (LicenseManager.UsageMode == LicenseUsageMode.Designtime)
+                    return;
             try
             {
-                cbCategory.DataSource = CategoryRegistry.GetAll();
-               
+                cbCategory.DataSource = _layerCategories;
+
                 cbCategory.DisplayMember = "Name";  // what shows in the dropdown
                 cbCategory.ValueMember = "Code";    // the internal value (optional)
 
@@ -77,13 +95,16 @@ namespace QSPlugin.UI
                     cb_level.DataSource = selectedBuilding?.Levels;
                     cb_level.DisplayMember = "name";
                 };
-               
+
+                CB_QS_Group.DataSource = Enum.GetValues(typeof(LayerCat_Group)).Cast<LayerCat_Group>().ToList();
+
+
 
 
             }
             catch
             {
-               // cbCategory.DataSource = null;
+                // cbCategory.DataSource = null;
             }
             // reflect LayerRecord properties
             var T = typeof(LayerRecord);
@@ -142,18 +163,18 @@ namespace QSPlugin.UI
             x.is_area_based = chkIsAreaBased.Checked;
             x.is_multi_line_extraction = chkIsMultiLineExtraction.Checked;
             x.is_subtract = chkis_add_or_subtract.Checked;
-            x.Building = ( cb_Building.SelectedItem as Building ).Name;
+            x.Building = (cb_Building.SelectedItem as Building).Name;
             x.FloorName = (cb_level.SelectedItem as Level).name;
             x.is_Text_extraction = chb_is_text_extraction.Checked;
             double fromLevel;
             double toLevel;
-            Double.TryParse(txt_from_level.Text ,out fromLevel);
+            Double.TryParse(txt_from_level.Text, out fromLevel);
             Double.TryParse(txt_to_level.Text, out toLevel);
             x.to_level = toLevel;
             x.from_level = fromLevel;
-            x.Description  = rtxt_Description.Text;
+            x.Description = rtxt_Description.Text;
             x.GetBaseLayerName();
-            
+
             return x;
         }
         //private LayerRecord DeleteOrUpdateHelper()
@@ -218,7 +239,7 @@ namespace QSPlugin.UI
         //        }
 
         //        prop.SetValue(record, value);
-       
+
         //    }
         //    Double t;
 
@@ -392,7 +413,7 @@ namespace QSPlugin.UI
         {
             var selected_Building = cb_Building.SelectedItem;
             this.building.Name = (selected_Building as Building).Name;
-            Onbuilding_Change?.Invoke(this, selected_Building as Building); 
+            Onbuilding_Change?.Invoke(this, selected_Building as Building);
         }
 
         private void cb_level_SelectedIndexChanged(object sender, EventArgs e)
@@ -479,20 +500,46 @@ namespace QSPlugin.UI
             cbCategory.SelectedItem = record.Category;
             chkIsSlabDeducted.Checked = record.IsSlabDeducted;
             chkIsAreaBased.Checked = record.is_area_based;
-             chkIsMultiLineExtraction.Checked = record.is_multi_line_extraction;
+            chkIsMultiLineExtraction.Checked = record.is_multi_line_extraction;
             chkis_add_or_subtract.Checked = record.is_subtract;
 
 
-            txtB.Text = record .B.ToString();
+            txtB.Text = record.B.ToString();
             txtH.Text = record.H_OR_THICKNESS.ToString();
 
-             txt_from_level.Text = record.from_level.ToString();
-             txt_to_level.Text = record.to_level.ToString();
+            txt_from_level.Text = record.from_level.ToString();
+            txt_to_level.Text = record.to_level.ToString();
 
 
-             rtxt_Description.Text = record.Description;
+            rtxt_Description.Text = record.Description;
 
 
+        }
+
+        private void CB_QS_Group_SelectedIndexChanged(object sender, EventArgs e)
+        {
+            var selected = (CB_QS_Group.SelectedItem);
+            layercat_group = (LayerCat_Group)selected;
+            if (selected != null)
+            {
+
+                refresh_layer_cat();
+
+
+
+                cbCategory.SelectedItem = _layerCategories.FirstOrDefault<LayerCategory>();
+                // cbCategory.DataSource = _layerCategories;
+                OnLayerCat_Group_change.Invoke(this, (LayerCat_Group)selected);
+
+
+
+            }
+
+        }
+
+        private void btn_show_columns_Click(object sender, EventArgs e)
+        {
+            show_column_scedulle.Invoke(this, new EventArgs());
+        }
     }
-}
 }

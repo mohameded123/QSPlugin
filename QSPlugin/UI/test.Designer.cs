@@ -55,6 +55,9 @@
             this.txt_to_level = new System.Windows.Forms.TextBox();
             this.Descreption = new System.Windows.Forms.Label();
             this.rtxt_Description = new System.Windows.Forms.RichTextBox();
+            this.CB_QS_Group = new System.Windows.Forms.ComboBox();
+            this.label9 = new System.Windows.Forms.Label();
+            this.btn_show_columns = new System.Windows.Forms.Button();
             this.SuspendLayout();
             // 
             // btnAdd
@@ -288,7 +291,7 @@
             // Descreption
             // 
             this.Descreption.AutoSize = true;
-            this.Descreption.Location = new System.Drawing.Point(990, 72);
+            this.Descreption.Location = new System.Drawing.Point(1002, 28);
             this.Descreption.Name = "Descreption";
             this.Descreption.Size = new System.Drawing.Size(75, 16);
             this.Descreption.TabIndex = 28;
@@ -296,17 +299,48 @@
             // 
             // rtxt_Description
             // 
-            this.rtxt_Description.Location = new System.Drawing.Point(847, 102);
+            this.rtxt_Description.Location = new System.Drawing.Point(862, 99);
             this.rtxt_Description.Name = "rtxt_Description";
             this.rtxt_Description.Size = new System.Drawing.Size(302, 123);
             this.rtxt_Description.TabIndex = 29;
             this.rtxt_Description.Text = "";
+            // 
+            // CB_QS_Group
+            // 
+            this.CB_QS_Group.FormattingEnabled = true;
+            this.CB_QS_Group.Location = new System.Drawing.Point(784, 37);
+            this.CB_QS_Group.Name = "CB_QS_Group";
+            this.CB_QS_Group.Size = new System.Drawing.Size(121, 24);
+            this.CB_QS_Group.TabIndex = 30;
+            this.CB_QS_Group.SelectedIndexChanged += new System.EventHandler(this.CB_QS_Group_SelectedIndexChanged);
+            // 
+            // label9
+            // 
+            this.label9.AutoSize = true;
+            this.label9.Location = new System.Drawing.Point(808, 9);
+            this.label9.Name = "label9";
+            this.label9.Size = new System.Drawing.Size(70, 16);
+            this.label9.TabIndex = 31;
+            this.label9.Text = "QS_Group";
+            // 
+            // btn_show_columns
+            // 
+            this.btn_show_columns.Location = new System.Drawing.Point(647, 149);
+            this.btn_show_columns.Name = "btn_show_columns";
+            this.btn_show_columns.Size = new System.Drawing.Size(181, 57);
+            this.btn_show_columns.TabIndex = 32;
+            this.btn_show_columns.Text = "show_columns_schedule";
+            this.btn_show_columns.UseVisualStyleBackColor = true;
+            this.btn_show_columns.Click += new System.EventHandler(this.btn_show_columns_Click);
             // 
             // test
             // 
             this.AutoScaleDimensions = new System.Drawing.SizeF(8F, 16F);
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
             this.ClientSize = new System.Drawing.Size(1161, 607);
+            this.Controls.Add(this.btn_show_columns);
+            this.Controls.Add(this.label9);
+            this.Controls.Add(this.CB_QS_Group);
             this.Controls.Add(this.rtxt_Description);
             this.Controls.Add(this.Descreption);
             this.Controls.Add(this.txt_to_level);
@@ -370,5 +404,8 @@
         private System.Windows.Forms.TextBox txt_to_level;
         private System.Windows.Forms.Label Descreption;
         private System.Windows.Forms.RichTextBox rtxt_Description;
+        private System.Windows.Forms.ComboBox CB_QS_Group;
+        private System.Windows.Forms.Label label9;
+        private System.Windows.Forms.Button btn_show_columns;
     }
 }

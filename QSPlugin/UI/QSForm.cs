@@ -1,6 +1,5 @@
 ﻿using QSPlugin.MODELS;
 using System;
-using System.Runtime.CompilerServices;
 using System.Windows.Forms;
 
 namespace QSPlugin
@@ -59,7 +58,7 @@ namespace QSPlugin
         private void btnToggleWatcher_Click(object sender, EventArgs e)
         {
 
-           // btnToggleWatcher.Text = _watcher != null && _watcher.IsWatching ? "Stop Live Sync" : "Start Live Sync";
+            // btnToggleWatcher.Text = _watcher != null && _watcher.IsWatching ? "Stop Live Sync" : "Start Live Sync";
             if (is_Watching)
             {
                 btnToggleWatcher.Text = "Start Live Sync";
@@ -72,6 +71,6 @@ namespace QSPlugin
             }
             On_toggle_watcher?.Invoke(sender, is_Watching);
         }
-        
+
     }
 }

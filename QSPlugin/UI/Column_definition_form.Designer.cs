@@ -43,6 +43,8 @@
             this.txtprefix = new System.Windows.Forms.TextBox();
             this.txtnumber = new System.Windows.Forms.TextBox();
             this.label5 = new System.Windows.Forms.Label();
+            this.label6 = new System.Windows.Forms.Label();
+            this.label7 = new System.Windows.Forms.Label();
             this.SuspendLayout();
             // 
             // btnAdd
@@ -53,6 +55,7 @@
             this.btnAdd.TabIndex = 0;
             this.btnAdd.Text = "Add";
             this.btnAdd.UseVisualStyleBackColor = true;
+            this.btnAdd.Click += new System.EventHandler(this.btnAdd_Click);
             // 
             // btnUpdate
             // 
@@ -62,6 +65,7 @@
             this.btnUpdate.TabIndex = 1;
             this.btnUpdate.Text = "Update";
             this.btnUpdate.UseVisualStyleBackColor = true;
+            this.btnUpdate.Click += new System.EventHandler(this.btnUpdate_Click);
             // 
             // label1
             // 
@@ -83,26 +87,30 @@
             // 
             // txtB
             // 
-            this.txtB.Location = new System.Drawing.Point(669, 170);
+            this.txtB.Location = new System.Drawing.Point(654, 167);
             this.txtB.Name = "txtB";
             this.txtB.Size = new System.Drawing.Size(100, 22);
             this.txtB.TabIndex = 6;
             // 
             // txtH
             // 
-            this.txtH.Location = new System.Drawing.Point(669, 227);
+            this.txtH.Location = new System.Drawing.Point(654, 221);
             this.txtH.Name = "txtH";
             this.txtH.Size = new System.Drawing.Size(100, 22);
             this.txtH.TabIndex = 7;
             // 
             // lst_col
             // 
+            this.lst_col.FullRowSelect = true;
+            this.lst_col.GridLines = true;
             this.lst_col.HideSelection = false;
             this.lst_col.Location = new System.Drawing.Point(12, 12);
             this.lst_col.Name = "lst_col";
             this.lst_col.Size = new System.Drawing.Size(435, 504);
             this.lst_col.TabIndex = 8;
             this.lst_col.UseCompatibleStateImageBehavior = false;
+            this.lst_col.View = System.Windows.Forms.View.Details;
+            this.lst_col.SelectedIndexChanged += new System.EventHandler(this.lst_col_SelectedIndexChanged);
             // 
             // btnDelete
             // 
@@ -112,6 +120,7 @@
             this.btnDelete.TabIndex = 9;
             this.btnDelete.Text = "Delete";
             this.btnDelete.UseVisualStyleBackColor = true;
+            this.btnDelete.Click += new System.EventHandler(this.btnDelete_Click);
             // 
             // btnChoose
             // 
@@ -176,11 +185,31 @@
             this.label5.Text = "Name";
             this.label5.Click += new System.EventHandler(this.label5_Click);
             // 
+            // label6
+            // 
+            this.label6.AutoSize = true;
+            this.label6.Location = new System.Drawing.Point(760, 173);
+            this.label6.Name = "label6";
+            this.label6.Size = new System.Drawing.Size(25, 16);
+            this.label6.TabIndex = 17;
+            this.label6.Text = "cm";
+            // 
+            // label7
+            // 
+            this.label7.AutoSize = true;
+            this.label7.Location = new System.Drawing.Point(760, 227);
+            this.label7.Name = "label7";
+            this.label7.Size = new System.Drawing.Size(25, 16);
+            this.label7.TabIndex = 18;
+            this.label7.Text = "cm";
+            // 
             // Column_definition_form
             // 
             this.AutoScaleDimensions = new System.Drawing.SizeF(8F, 16F);
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
             this.ClientSize = new System.Drawing.Size(800, 523);
+            this.Controls.Add(this.label7);
+            this.Controls.Add(this.label6);
             this.Controls.Add(this.label5);
             this.Controls.Add(this.txtnumber);
             this.Controls.Add(this.txtprefix);
@@ -221,5 +250,7 @@
         private System.Windows.Forms.TextBox txtprefix;
         private System.Windows.Forms.TextBox txtnumber;
         private System.Windows.Forms.Label label5;
+        private System.Windows.Forms.Label label6;
+        private System.Windows.Forms.Label label7;
     }
 }

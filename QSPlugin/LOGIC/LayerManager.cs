@@ -1,7 +1,6 @@
 ﻿using Autodesk.AutoCAD.ApplicationServices;
 using Autodesk.AutoCAD.DatabaseServices;
 using System;
-using System.Diagnostics;
 using System.Linq;
 
 namespace QSPlugin
@@ -39,7 +38,7 @@ namespace QSPlugin
             _dbManager = dbManager;
 
 
-           // sync_layers();
+            // sync_layers();
 
 
 
@@ -164,7 +163,7 @@ namespace QSPlugin
                 _dbManager.Save(record);
                 // get the last inserted record ID
                 record.Id = _dbManager.GetAll<LayerRecord>().Last().Id;
-                
+
             }
 
             // Step 2️⃣ — Generate the final AutoCAD layer name including ID
@@ -203,13 +202,13 @@ namespace QSPlugin
 
                 tr.Commit();
             }
-           
+
             // Step 5️⃣ — Update DB with handle and name
             _dbManager.Update(record);
         }
         public string RenameLayerRobust(LayerRecord record)
         {
-           
+
             Document doc = Application.DocumentManager.MdiActiveDocument;
             Database db = doc.Database;
 

@@ -1,10 +1,7 @@
-﻿using DocumentFormat.OpenXml.Drawing.Charts;
-using Newtonsoft.Json;
+﻿using Newtonsoft.Json;
 using QSPlugin.MODELS;
 using System;
 using System.Collections.Generic;
-using System.Diagnostics;
-using System.Diagnostics.Eventing.Reader;
 using System.Linq;
 
 namespace QSPlugin
@@ -12,7 +9,7 @@ namespace QSPlugin
     public class LayerCategory
     {
         public int Id { get; set; }
-        public string Name { get; set; }    
+        public string Name { get; set; }
         public string Code { get; set; }
         public LayerCat_Group Group { get; set; }
         //public string CalculatorType { get => CalculatorType; set { RestoreCalculator(); } } // e.g., "DefaultCalculator"
@@ -22,7 +19,7 @@ namespace QSPlugin
 
         public LayerCategory() { }
 
-        public LayerCategory(string name, LayerCat_Group g ,string code = null, IQSCalculator calculator = null )
+        public LayerCategory(string name, LayerCat_Group g, string code = null, IQSCalculator calculator = null)
         {
             this.Group = g;
             Name = name;
@@ -107,6 +104,8 @@ namespace QSPlugin
             Register(new LayerCategory("Landing", LayerCat_Group.Slab, "Landing", new MainSlabCalculator()));
             Register(new LayerCategory("Lowering", LayerCat_Group.Slab, "Lowering", new SlabCalculator()));
             Register(new LayerCategory("Slab_Wall", LayerCat_Group.Slab, "Slab_Wall", new Slab_Wall_Calculator()));
+            Register(new LayerCategory("Column", LayerCat_Group.column, "Column", new Column_Calculator()));
+
 
 
         }
@@ -126,27 +125,61 @@ namespace QSPlugin
     }
     public interface IQSCalculator
     {
-         double  Calculate(QSElement element, LayerRecord layer, LayerRecord mainSlab);
-    
+        double Calculate(QSElement element, LayerRecord layer, LayerRecord mainSlab);
 
-      
+
+
     }
     public class MainSlabCalculator : IQSCalculator
     {
         public double Calculate(QSElement elem, LayerRecord layer, LayerRecord mainSlab)
         {
-            elem.Height = layer.H_OR_THICKNESS/100.0;
-           
+            elem.Height = layer.H_OR_THICKNESS / 100.0;
+
             double calc = 0.0;
-            if(layer.is_area_based)
-                calc  = elem.Length * elem.Height;
+            if (layer.is_area_based)
+                calc = elem.Length * elem.Height;
             else
                 calc = elem.Length * elem.Width * elem.Height;
 
-            return calc ;
+            return calc;
         }
     }
+    public class Column_Calculator : IQSCalculator
+    {
+        public double Calculate(QSElement elem, LayerRecord layer, LayerRecord mainSlab)
+        {
+            // Only extract for text layers
+            if (layer.is_Text_extraction)
+            {
+                // Find matching column by name
+                Column col = QSEngineCommand.columns.FirstOrDefault(c => c.Name == elem.Name);
+                if (col == null)
+                { throw new Exception($"Column not found for name: {elem.Name}"); }
+                else { 
+                // Set element dimensions
+                elem.Length = col.B / 100.0;  // Convert mm to meters
+                elem.Width = col.H / 100.0; // Column width in meters
+                elem.Height = layer.to_level - layer.from_level; // Height from layer levels
+                elem.Calc = elem.Length * elem.Width * elem.Height;
+            }
+            }
+            // Calculate volume or area-based quantity
+            else if (layer.is_area_based)
+            {
+                // Area-based calculation: convert length to m² if needed
+                elem.Calc = (elem.Length / 1_000_000.0) * (layer.to_level - layer.from_level);
+            }
+            else
+            {
+                // Standard volume calculation
+                elem.Calc = elem.Length * elem.Width * elem.Height;
+            }
 
+                return elem.Calc;
+            
+        }
+    }
     public class SlabCalculator : IQSCalculator
     {
         public double Calculate(QSElement elem, LayerRecord layer, LayerRecord mainSlab)
@@ -168,7 +201,7 @@ namespace QSPlugin
                     calc = calc * -1.0;
 
             }
-            
+
 
             return calc;
         }
@@ -178,13 +211,13 @@ namespace QSPlugin
         public double Calculate(QSElement elem, LayerRecord layer, LayerRecord mainSlab)
         {
             double calc = 0d;
-            elem.Width = layer.B/100d;
+            elem.Width = layer.B / 100d;
             elem.Height = (layer.IsSlabDeducted
                 ? layer.H_OR_THICKNESS - mainSlab.H_OR_THICKNESS
-                : layer.H_OR_THICKNESS)/100d;
+                : layer.H_OR_THICKNESS) / 100d;
             if (layer.is_area_based)
             {
-                calc = elem.Length* elem.Height;
+                calc = elem.Length * elem.Height;
             }
             else
                 calc = elem.Length * elem.Width * elem.Height;
@@ -207,7 +240,7 @@ namespace QSPlugin
             elem.Height = (layer.IsSlabDeducted
                 ? layer.H_OR_THICKNESS - mainSlab.H_OR_THICKNESS
                 : layer.H_OR_THICKNESS) / 100d;
-          
+
             if (layer.is_area_based)
             {
                 calc = elem.Length * elem.Height;
@@ -216,9 +249,9 @@ namespace QSPlugin
                 calc = elem.Length * elem.Width * elem.Height;
             if (layer.is_subtract)
             {
-                if(calc >0)
-                    calc = calc * -1; 
-            
+                if (calc > 0)
+                    calc = calc * -1;
+
             }
             return calc;
 
@@ -259,7 +292,7 @@ namespace QSPlugin
         {
             double calc = 0;
             elem.Width = layer.B / 100;
-            elem.Height = (layer.IsSlabDeducted)?(layer.to_level - layer.from_level-mainSlab.H_OR_THICKNESS/100): (layer.to_level - layer.from_level); 
+            elem.Height = (layer.IsSlabDeducted) ? (layer.to_level - layer.from_level - mainSlab.H_OR_THICKNESS / 100) : (layer.to_level - layer.from_level);
             if (layer.is_area_based)
             {
                 calc = elem.Length * elem.Height;
@@ -283,7 +316,7 @@ namespace QSPlugin
         public double Calculate(QSElement elem, LayerRecord layer, LayerRecord mainSlab)
         {
             elem.Height = (elem.Height == 0 ? layer.H_OR_THICKNESS : elem.Height) / 100d;
-            return elem.Length * (elem.Width/100d) * elem.Height;
+            return elem.Length * (elem.Width / 100d) * elem.Height;
         }
     }
 }

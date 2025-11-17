@@ -12,7 +12,7 @@ namespace QSPlugin
     public class QSElement
     {
         public int Id { get; set; }                       // e.g. "Slab1", "Beam3"
-        public string Name { get; set; }    
+        public string Name { get; set; }
         public string Description { get; set; }
 
         public LayerRecord Layer { get; set; }               // Reference to LayerRecord
@@ -21,6 +21,8 @@ namespace QSPlugin
         public double Width { get; set; }
         public double Height { get; set; }
         public double Calc { get; set; } = 0;
+
+        public int count { get; set; } = 1;
         public QSElement()
         {
             Length = 0;

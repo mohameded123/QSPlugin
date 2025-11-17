@@ -28,7 +28,7 @@ namespace QSPlugin
         // Forms
         private test _layerForm;
 
-       // private LayerForm _layerForm;
+        // private LayerForm _layerForm;
 
         private QSForm _qsForm;
 
@@ -40,12 +40,18 @@ namespace QSPlugin
 
         public Building building;
         public Level level;
-        public void Initialize() {
-        
-         
-        
+
+        public static List<Column> columns;
+
+        public LayerCat_Group layercat_group;
+        public void Initialize()
+        {
+
+
+
         }
-        public void ID_db_sentisizer() {
+        public void ID_db_sentisizer()
+        {
 
 
             foreach (LayerRecord layer in layers)
@@ -54,12 +60,12 @@ namespace QSPlugin
                 _dbManager.Update<LayerRecord>(layer);
 
             }
-        
-        
+
+
         }
         public QSEngineCommand()
         {
-           
+
             _buildings = new List<Building>()
          {
 
@@ -90,7 +96,13 @@ namespace QSPlugin
 
             _layerManager = new LayerManager(_dbManager);
             _extractor = new QSExtractor(_dbManager);
-          //  ID_db_sentisizer(); 
+            layercat_group = LayerCat_Group.Slab;
+            columns = _dbManager.GetAll<Column>();
+            foreach (var col in columns)
+            {
+                Debug.WriteLine("column loaded at init :" + col.Name);
+            }
+            //  ID_db_sentisizer(); 
 
         }
 
@@ -106,26 +118,28 @@ namespace QSPlugin
 
             if (_layerForm == null || _layerForm.IsDisposed)
             {
-                _layerForm = new test(_buildings , building, level);
+                _layerForm = new test(_buildings, building, level, this.layercat_group);
 
                 //_layerForm = new LayerForm();
 
                 _layerForm.AddLayerRequested += OnAddLayer;
                 _layerForm.UpdateLayerRequested += OnUpdateLayer;
                 _layerForm.DeleteLayerRequested += OnDeleteLayer;
-                _layerForm.Onbuilding_Change += (s, b) => { building = b;
+                _layerForm.Onbuilding_Change += (s, b) =>
+                {
+                    building = b;
 
-                    layers = _dbManager.GetAll<LayerRecord>().Where<LayerRecord>((l) => l.Building == building.Name && l.FloorName == level.name).ToList();
+                    refresh_layers();
                     _layerForm.RefreshLayerList(layers);
 
-                    layers = _dbManager.GetAll<LayerRecord>().Where<LayerRecord>((l) => l.Building == building.Name && l.FloorName == level.name).ToList();
+                    refresh_layers();
                     _layerForm.RefreshLayerList(layers);
-                    Debug.WriteLine("command ui props synch check" +this.building.Name);
+                    Debug.WriteLine("command ui props synch check" + this.building.Name);
                     var all = _dbManager.GetAll<QSElement>()
                   .Where(e => e.Layer.Building == building?.Name && e.Layer.FloorName == level?.name)
                   .ToList();
 
-                    if(level == null && building.Levels.Count>0)
+                    if (level == null && building.Levels.Count > 0)
                     {
                         level = building.Levels[0];
                     }
@@ -134,8 +148,10 @@ namespace QSPlugin
                     _watcher = new AutoCADWatcher(_dbManager, _calcEngine, this.building, this.level, all);
 
                 };
-                _layerForm.OnLevel_Change += (s, l) => { level = l;
-                    layers = _dbManager.GetAll<LayerRecord>().Where<LayerRecord>((ll) => ll.Building == building.Name && ll.FloorName == level.name).ToList();
+                _layerForm.OnLevel_Change += (s, l) =>
+                {
+                    level = l;
+                    refresh_layers();
                     _layerForm.RefreshLayerList(layers);
 
                     var all = _dbManager.GetAll<QSElement>()
@@ -147,12 +163,78 @@ namespace QSPlugin
 
                     _watcher = new AutoCADWatcher(_dbManager, _calcEngine, this.building, this.level, all);
                 };
+                _layerForm.OnLayerCat_Group_change += (s, l) =>
+                {
+                    this.layercat_group = l;
+                    refresh_layers();
+                };
+                _layerForm.show_column_scedulle += this.show_column_schedule;
 
             }
 
             // _layerForm.RefreshLayerList(_dbManager.GetAll<LayerRecord>());
             Application.ShowModelessDialog(_layerForm);
             _layerForm.RefreshLayerList(layers);
+
+        }
+        public void refresh_layers()
+        {
+        
+            layers = _dbManager.GetAll<LayerRecord>().Where<LayerRecord>((ll) => {  return ll.Building == building.Name && ll.FloorName == level.name && ll.Category.Group.Equals(layercat_group); }).ToList();
+               
+
+         
+
+        }
+        public void show_column_schedule(object sender, EventArgs e)
+        {
+
+            var c_f = new Column_definition_form(this.building.Name, columns);
+            c_f.on_add_column += (s, col) =>
+            {
+                try
+                {
+                    _dbManager.Save<Column>(col);
+                    columns = _dbManager.GetAll<Column>();
+                }
+                catch (System.Exception ex)
+                {
+                    MessageBox.Show("Error adding column: " + ex.Message);
+                }
+                
+                c_f.RefreshColumnsList(columns);
+            };
+            c_f.on_update_column += (s, col) =>
+            {
+                try
+                {
+                    _dbManager.Update<Column>(col);
+                    columns = _dbManager.GetAll<Column>();
+                }
+                catch (System.Exception ex)
+                {
+                    MessageBox.Show("Error updating column: " + ex.Message);
+                }
+                c_f.RefreshColumnsList(columns);
+            };
+            c_f.on_delete_column += (s, col) =>
+            {
+                try
+                {
+                    _dbManager.Delete<Column>(col);
+                    columns = _dbManager.GetAll<Column>();
+                }
+                catch (System.Exception ex)
+                {
+                    MessageBox.Show("Error deleting column: " + ex.Message);
+                }
+                c_f.RefreshColumnsList(columns);
+            };
+              //c_f.ShowDialog();
+            Application.ShowModelessDialog(c_f);
+
+            c_f.RefreshColumnsList(columns);
+
 
         }
         private void OnAddLayer(object sender, LayerRecord record)
@@ -209,15 +291,16 @@ namespace QSPlugin
         [CommandMethod("QSSTART")]
         public void StartQS()
         {
-          
+
             _elements = new List<QSElement>();
 
             _qsForm = new QSForm(_watcher.IsWatching);
             _qsForm.StartExtractionRequested += OnStartExtraction;
             _qsForm.FinishExtractionRequested += OnFinishExtraction;
 
-            _qsForm.On_extraction_unit_change += (o,ex_unit) => { 
-            this._calcEngine.ex_unit = ex_unit;
+            _qsForm.On_extraction_unit_change += (o, ex_unit) =>
+            {
+                this._calcEngine.ex_unit = ex_unit;
             };
 
             _qsForm.On_toggle_watcher += this.on_toogle_watching;
@@ -251,14 +334,14 @@ namespace QSPlugin
                     return;
                 }
 
-                _calcEngine.CalculateAll(_elements );
+                _calcEngine.CalculateAll(_elements);
 
                 foreach (var elem in _elements)
                 {
                     try
                     {
                         _dbManager.Save<QSElement>(elem);
-                      
+
                     }
                     catch (System.Exception ee)
                     {
@@ -312,7 +395,7 @@ namespace QSPlugin
                     ws.Cells[row, 6].Value = e.Width;
                     ws.Cells[row, 7].Value = e.Height;
                     ws.Cells[row, 8].Value = e.Calc;
-                   ws.Cells[row, 9].Value = e.Layer.Building;
+                    ws.Cells[row, 9].Value = e.Layer.Building;
                     ws.Cells[row, 10].Value = e.Layer.FloorName;
                     ws.Cells[row, 11].Value = e.Layer.QSCategory;
                     ws.Cells[row, 12].Value = e.Layer.Description;
@@ -345,7 +428,7 @@ namespace QSPlugin
         private void on_toogle_watching(object sender, bool e)
         {
             _watcher.IsWatching = e;
-            
+
 
             try
             {
@@ -357,7 +440,7 @@ namespace QSPlugin
                 }
                 else
                 {
-                   
+
                     _watcher.StopWatching();
                 }
 
