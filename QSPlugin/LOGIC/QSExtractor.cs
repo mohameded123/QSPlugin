@@ -201,6 +201,9 @@ namespace QSPlugin
 
                 length = mlLength;
             }
+            if (ent is Polyline3d pl)
+                length = pl.Length;
+
             return length;
         }
 
@@ -209,6 +212,17 @@ namespace QSPlugin
             double area = 0;
             if (ent is Polyline pline)
                 area = pline.Area;
+            if (ent is Circle circle)
+                area = Math.PI * Math.Pow(circle.Radius, 2);
+            if (ent is Region region)
+            {
+                area = region.Area;
+            }
+            if (ent is Hatch hatch)
+            {
+                area = hatch.Area;
+            }   
+            
             return area;
         }
     }

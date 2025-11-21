@@ -224,7 +224,7 @@ namespace QSPlugin
             if (layer.is_subtract)
             {
                 if (calc > 0)
-                    calc = calc * -1;
+                    calc = calc * -1d;
 
             }
             return calc;
@@ -237,9 +237,7 @@ namespace QSPlugin
         {
             double calc = 0d;
             elem.Width = layer.B / 100d;
-            elem.Height = (layer.IsSlabDeducted
-                ? layer.H_OR_THICKNESS - mainSlab.H_OR_THICKNESS
-                : layer.H_OR_THICKNESS) / 100d;
+            elem.Height = (layer.H_OR_THICKNESS - mainSlab.H_OR_THICKNESS) / 100d;
 
             if (layer.is_area_based)
             {
@@ -250,7 +248,7 @@ namespace QSPlugin
             if (layer.is_subtract)
             {
                 if (calc > 0)
-                    calc = calc * -1;
+                    calc = calc * -1d;
 
             }
             return calc;
@@ -278,7 +276,7 @@ namespace QSPlugin
             if (layer.is_subtract)
             {
                 if (calc > 0)
-                    calc = calc * -1;
+                    calc = calc * -1d;
 
             }
             return calc;
@@ -302,7 +300,7 @@ namespace QSPlugin
             if (layer.is_subtract)
             {
                 if (calc > 0)
-                    calc = calc * -1;
+                    calc = calc * -1d;
 
             }
             return calc;

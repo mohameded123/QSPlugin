@@ -181,9 +181,9 @@ namespace QSPlugin
         {
         
             layers = _dbManager.GetAll<LayerRecord>().Where<LayerRecord>((ll) => {  return ll.Building == building.Name && ll.FloorName == level.name && ll.Category.Group.Equals(layercat_group); }).ToList();
-               
 
-         
+            _layerForm.RefreshLayerList(layers);
+
 
         }
         public void show_column_schedule(object sender, EventArgs e)
@@ -243,7 +243,7 @@ namespace QSPlugin
             {
                 _layerManager.AddLayer(record);
                 //_dbManager.Save<LayerRecord>(record);
-                _layerForm.RefreshLayerList(_dbManager.GetAll<LayerRecord>());
+                refresh_layers();
             }
             catch (System.Exception ex)
             {
@@ -257,7 +257,8 @@ namespace QSPlugin
             {
                 _layerManager.RenameLayerRobust(record);
                 _dbManager.Update<LayerRecord>(record);
-                _layerForm.RefreshLayerList(_dbManager.GetAll<LayerRecord>());
+                // _layerForm.RefreshLayerList(_dbManager.GetAll<LayerRecord>());
+                refresh_layers();
             }
             catch (System.Exception ex)
             {
@@ -275,7 +276,8 @@ namespace QSPlugin
                 MessageBox.Show("Deleting from " + record.Name);
 
                 _dbManager.Delete<LayerRecord>(record);
-                _layerForm.RefreshLayerList(_dbManager.GetAll<LayerRecord>());
+                //_layerForm.RefreshLayerList(_dbManager.GetAll<LayerRecord>());
+                refresh_layers();
             }
             catch (System.Exception ex)
             {
