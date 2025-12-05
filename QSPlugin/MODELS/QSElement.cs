@@ -5,7 +5,9 @@ namespace QSPlugin
     public enum QSUnit
     {
         m2,
-        m3
+        m3,
+        m,
+        count
     }
 
     [Serializable]
@@ -31,11 +33,11 @@ namespace QSPlugin
             Calc = 0;
 
         }
+
         public override string ToString()
         {
             string layerName = Layer != null ? Layer.Name : "NoLayer";
             return $"{Id} | {layerName} | L={Length:F3}, W={Width:F3}, H={Height:F3}, Calc={Calc:F3}";
-
         }
     }
 }

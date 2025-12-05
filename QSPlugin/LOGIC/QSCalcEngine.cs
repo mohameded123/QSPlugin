@@ -29,9 +29,12 @@ namespace QSPlugin
         {
             //var removed = multi_line_cleanup(elements);
             //var mainSlab = layers.FirstOrDefault(l => l.Category.Code == "MAIN_SLAB");
-            var mainSlab = layers.Exists(l => l.Category.Code == "MAIN_SLAB" && l.Building == building && l.FloorName == level) ?
-                layers.FirstOrDefault(l => l.Category.Code == "MAIN_SLAB" && l.Building == building && l.FloorName == level) :
-                throw Exception("no maain slab found for this builing and level");
+            if (elements[0].Layer.Category.Group.Equals(LayerCat_Group.Slab))
+            {
+                var mainSlab = layers.Exists(l => l.Category.Code == "MAIN_SLAB" && l.Building == building && l.FloorName == level) ?
+                    layers.FirstOrDefault(l => l.Category.Code == "MAIN_SLAB" && l.Building == building && l.FloorName == level) :
+                    new LayerRecord();
+            }
             foreach (var elem in elements)
             {
                 this.CalculateSingle(elem);
@@ -67,10 +70,7 @@ namespace QSPlugin
 
             // Perform calculation
             elem.Calc = elem.Layer.Category.Calculator.Calculate(elem, elem.Layer, mainSlab);
-
-
         }
-
         private void Unit_convert_to_m(QSElement elem)
         {
             if (elem.Layer.is_area_based)
@@ -79,10 +79,7 @@ namespace QSPlugin
                 {
                     case extractionunit.mm: elem.Length /= 1000000.0; break;
                     case extractionunit.cm: elem.Length /= 10000.0; break;
-
-
                 }
-
             }
             else
             {

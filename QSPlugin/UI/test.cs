@@ -74,6 +74,9 @@ namespace QSPlugin.UI
                 cbCategory.DisplayMember = "Name";  // what shows in the dropdown
                 cbCategory.ValueMember = "Code";    // the internal value (optional)
 
+                cb_unit.DataSource=QSUnit.GetValues(typeof(QSUnit)).Cast<QSUnit>().ToList();
+                cb_unit.SelectedItem = QSUnit.m3;
+
                 cb_Building.DataSource = Buildings;
                 cb_Building.DisplayMember = "Name";
 
@@ -173,6 +176,7 @@ namespace QSPlugin.UI
             x.to_level = toLevel;
             x.from_level = fromLevel;
             x.Description = rtxt_Description.Text;
+            x.Unit = (QSUnit)cb_unit.SelectedItem;
             x.GetBaseLayerName();
 
             return x;
@@ -363,6 +367,7 @@ namespace QSPlugin.UI
             double.TryParse(txt_to_level.Text, out var toLevel); record.to_level = toLevel;
 
             record.Description = rtxt_Description.Text;
+            record.Unit = (QSUnit)cb_unit.SelectedItem;
 
             // 4) Re-generate layer name (optional)
             try { record.GetBaseLayerName(); } catch { }
@@ -513,7 +518,8 @@ namespace QSPlugin.UI
 
             rtxt_Description.Text = record.Description;
 
-
+            chb_is_text_extraction.Checked = record.is_Text_extraction;
+            cb_unit.SelectedItem = record.Unit;
         }
 
         private void CB_QS_Group_SelectedIndexChanged(object sender, EventArgs e)
@@ -531,8 +537,6 @@ namespace QSPlugin.UI
                 // cbCategory.DataSource = _layerCategories;
                 OnLayerCat_Group_change.Invoke(this, (LayerCat_Group)selected);
 
-
-
             }
 
         }
@@ -540,6 +544,16 @@ namespace QSPlugin.UI
         private void btn_show_columns_Click(object sender, EventArgs e)
         {
             show_column_scedulle.Invoke(this, new EventArgs());
+        }
+
+        private void label10_Click(object sender, EventArgs e)
+        {
+
+        }
+
+        private void cb_unit_SelectedIndexChanged(object sender, EventArgs e)
+        {
+
         }
     }
 }

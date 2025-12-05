@@ -4,6 +4,7 @@ using Autodesk.AutoCAD.EditorInput;
 using QSPlugin.MODELS;
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Linq;
 using System.Xml.Linq;
 
@@ -17,7 +18,6 @@ namespace QSPlugin
         {
             _dbManager = dbManager;
         }
-
         public List<QSElement> ExtractQSElements(extractionunit ext_unit)
         {
             Document doc = Application.DocumentManager.MdiActiveDocument;
@@ -63,11 +63,7 @@ namespace QSPlugin
                         Layer = layerRecord,
                         AutoCADHandle = ent.Handle.ToString(),
                     };
-
-
-
                     lenght_area_mapper(ent, ext_unit, elem);
-
                     elements.Add(elem);
                     count++;
                 }
@@ -84,10 +80,6 @@ namespace QSPlugin
 
             return elements;
         }
-
-
- 
-
         private void Rename_elements(List<QSElement> elements)
         {
             // Order elements by layer name
@@ -117,9 +109,6 @@ namespace QSPlugin
                 elem.Name = $"{currentLayer}_{counter:D3}";
             }
         }
-
-
-
         public void lenght_area_mapper(Entity ent, extractionunit ext_unit, QSElement elem)
         {
             double length = GetEntityLength(ent, ext_unit);
@@ -136,12 +125,10 @@ namespace QSPlugin
                 }
                 else if (ent is MText mText)
                 {
-
                     // elem.Length = textValue;
                     qs_elem_colmn_nameing(mText.Text, elem);
 
                 }
-
 
             }
             else if (elem.Layer.is_area_based)
@@ -158,14 +145,12 @@ namespace QSPlugin
             else
               elem.Length = length;
 
-
         }
 
         private void qs_elem_colmn_nameing(string textString , QSElement elem)
         {
             //var name = textString+"_"+ elem.Layer.from_level + "to" + elem.Layer.to_level ;
             var name = textString;
-
             elem.Name = name;
         }
 
@@ -179,11 +164,16 @@ namespace QSPlugin
         {
             double length = 0;
             if (ent is Line line)
+            {
                 length = line.Length;
+                Debug.WriteLine("Line: " + length);
 
+            }
             if (ent is Polyline pline)
+            {
                 length = pline.Length;
-
+                Debug.WriteLine("Polyline length: " + length);
+            }
             if (ent is Arc arc)
                 length = arc.Length;
             if (ent is Autodesk.AutoCAD.DatabaseServices.Mline mline)
@@ -202,8 +192,12 @@ namespace QSPlugin
                 length = mlLength;
             }
             if (ent is Polyline3d pl)
+            {
                 length = pl.Length;
+                Debug.WriteLine("Polyline3d " + length);
 
+            }
+            Debug.WriteLine("Final Length: " + length);
             return length;
         }
 
@@ -221,8 +215,11 @@ namespace QSPlugin
             if (ent is Hatch hatch)
             {
                 area = hatch.Area;
-            }   
-            
+                Debug.WriteLine("Hatch " + area);
+
+            }
+            Debug.WriteLine("Final area:  " + area);
+
             return area;
         }
     }

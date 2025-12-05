@@ -58,6 +58,8 @@
             this.CB_QS_Group = new System.Windows.Forms.ComboBox();
             this.label9 = new System.Windows.Forms.Label();
             this.btn_show_columns = new System.Windows.Forms.Button();
+            this.cb_unit = new System.Windows.Forms.ComboBox();
+            this.label10 = new System.Windows.Forms.Label();
             this.SuspendLayout();
             // 
             // btnAdd
@@ -291,7 +293,7 @@
             // Descreption
             // 
             this.Descreption.AutoSize = true;
-            this.Descreption.Location = new System.Drawing.Point(1002, 28);
+            this.Descreption.Location = new System.Drawing.Point(1014, 102);
             this.Descreption.Name = "Descreption";
             this.Descreption.Size = new System.Drawing.Size(75, 16);
             this.Descreption.TabIndex = 28;
@@ -299,7 +301,7 @@
             // 
             // rtxt_Description
             // 
-            this.rtxt_Description.Location = new System.Drawing.Point(862, 99);
+            this.rtxt_Description.Location = new System.Drawing.Point(847, 135);
             this.rtxt_Description.Name = "rtxt_Description";
             this.rtxt_Description.Size = new System.Drawing.Size(302, 123);
             this.rtxt_Description.TabIndex = 29;
@@ -333,11 +335,32 @@
             this.btn_show_columns.UseVisualStyleBackColor = true;
             this.btn_show_columns.Click += new System.EventHandler(this.btn_show_columns_Click);
             // 
+            // cb_unit
+            // 
+            this.cb_unit.FormattingEnabled = true;
+            this.cb_unit.Location = new System.Drawing.Point(968, 37);
+            this.cb_unit.Name = "cb_unit";
+            this.cb_unit.Size = new System.Drawing.Size(121, 24);
+            this.cb_unit.TabIndex = 33;
+            this.cb_unit.SelectedIndexChanged += new System.EventHandler(this.cb_unit_SelectedIndexChanged);
+            // 
+            // label10
+            // 
+            this.label10.AutoSize = true;
+            this.label10.Location = new System.Drawing.Point(989, 18);
+            this.label10.Name = "label10";
+            this.label10.Size = new System.Drawing.Size(39, 16);
+            this.label10.TabIndex = 34;
+            this.label10.Text = "UNIT";
+            this.label10.Click += new System.EventHandler(this.label10_Click);
+            // 
             // test
             // 
             this.AutoScaleDimensions = new System.Drawing.SizeF(8F, 16F);
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
             this.ClientSize = new System.Drawing.Size(1161, 607);
+            this.Controls.Add(this.label10);
+            this.Controls.Add(this.cb_unit);
             this.Controls.Add(this.btn_show_columns);
             this.Controls.Add(this.label9);
             this.Controls.Add(this.CB_QS_Group);
@@ -407,5 +430,7 @@
         private System.Windows.Forms.ComboBox CB_QS_Group;
         private System.Windows.Forms.Label label9;
         private System.Windows.Forms.Button btn_show_columns;
+        private System.Windows.Forms.ComboBox cb_unit;
+        private System.Windows.Forms.Label label10;
     }
 }

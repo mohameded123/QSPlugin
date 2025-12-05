@@ -104,9 +104,9 @@ namespace QSPlugin
             Register(new LayerCategory("Landing", LayerCat_Group.Slab, "Landing", new MainSlabCalculator()));
             Register(new LayerCategory("Lowering", LayerCat_Group.Slab, "Lowering", new SlabCalculator()));
             Register(new LayerCategory("Slab_Wall", LayerCat_Group.Slab, "Slab_Wall", new Slab_Wall_Calculator()));
-            Register(new LayerCategory("Column", LayerCat_Group.column, "Column", new Column_Calculator()));
-
-
+            Register(new LayerCategory("Column", LayerCat_Group.column_Wall, "Column", new Column_Calculator()));
+            Register(new LayerCategory("PLAIN_CONCRETE", LayerCat_Group.PC_Fouudation, "PLAIN_CONCRETE", new DefaultCalculator()));
+            Register(new LayerCategory("level_difference", LayerCat_Group.PC_Fouudation, "level_difference", new DefaultCalculator()));
 
         }
 
@@ -126,9 +126,6 @@ namespace QSPlugin
     public interface IQSCalculator
     {
         double Calculate(QSElement element, LayerRecord layer, LayerRecord mainSlab);
-
-
-
     }
     public class MainSlabCalculator : IQSCalculator
     {
@@ -244,7 +241,7 @@ namespace QSPlugin
                 calc = elem.Length * elem.Height;
             }
             else
-                calc = elem.Length * elem.Width * elem.Height;
+                calc  = elem.Length * elem.Width * elem.Height;
             if (layer.is_subtract)
             {
                 if (calc > 0)
@@ -304,17 +301,64 @@ namespace QSPlugin
 
             }
             return calc;
-
         }
     }
-
-
     public class DefaultCalculator : IQSCalculator
     {
         public double Calculate(QSElement elem, LayerRecord layer, LayerRecord mainSlab)
         {
-            elem.Height = (elem.Height == 0 ? layer.H_OR_THICKNESS : elem.Height) / 100d;
-            return elem.Length * (elem.Width / 100d) * elem.Height;
+            //elem.Height = (elem.Height == 0 ? layer.H_OR_THICKNESS : elem.Height) / 100d;
+            //return elem.Length * (elem.Width / 100d) * elem.Height;
+            double calc = 0d;
+            elem.Width = layer.B / 100d;
+            elem.Height = (layer.IsSlabDeducted
+                ? layer.H_OR_THICKNESS - mainSlab.H_OR_THICKNESS
+                : layer.H_OR_THICKNESS) / 100d;
+            if(layer.Unit == QSUnit.m3)
+            {
+                if (layer.is_area_based)
+                {
+                    calc = elem.Length *( (elem.Height!=0d)?elem.Height:elem.Width);
+                }
+                else
+                    calc = elem.Length * elem.Width * elem.Height;
+                if (layer.is_subtract)
+                {
+                    if (calc > 0)
+                        calc = calc * -1d;
+
+                }
+                //if(layer.is_Text_extraction)
+                //{
+                //    calc = elem.Length * elem.Width * elem.Height;
+                //}
+            } 
+            if(layer.Unit == QSUnit.m2)
+            {
+                if (layer.is_area_based)
+                {
+                    calc = elem.Length;
+                }
+                else
+                    calc = elem.Length * ((elem.Height == 0d) ? elem.Height : elem.Width);
+                if (layer.is_subtract)
+                {
+                    if (calc > 0)
+                        calc = calc * -1d;
+                }
+            }
+            if(layer.Unit == QSUnit.m)
+            {
+                
+                    calc = elem.Length;
+               
+                if (layer.is_subtract)
+                {
+                    if (calc > 0)
+                        calc = calc * -1d;
+                }
+            }
+            return calc;
         }
     }
 }

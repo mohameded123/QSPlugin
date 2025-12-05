@@ -48,11 +48,23 @@ namespace QSPlugin
             {
                 case "MAIN_SLAB":
                 case "SLAB":
-                    baseName += $"_T{H_OR_THICKNESS}cm";
+                    baseName += $"_T{H_OR_THICKNESS}cm_{Description}";
                     break;
 
                 case "BEAM":
-                    baseName += $"_B{B}x{H_OR_THICKNESS}cm";
+                    baseName += $"_B{B}x{H_OR_THICKNESS}cm_{Description}";
+                    break;
+                case "WALL":
+                    baseName += $"_T{H_OR_THICKNESS}cm_{Description}";
+                    break;
+                case "COLUMN":
+                    baseName += $"from{from_level}_to{to_level}cm_{Description}";
+                    break;
+                case "PLAIN_CONCRETE":
+                    baseName += $"_T{H_OR_THICKNESS}cm_{Description}";
+                    break;
+                default:
+                    baseName += $"{B}X{H_OR_THICKNESS}_{Description}";
                     break;
             }
             this.Name = SanitizeLayerName(baseName);
@@ -75,7 +87,6 @@ namespace QSPlugin
 
             return 0;
         }
-
         // ✅ Returns name to use in AutoCAD (with ID appended)
         public string GetExportLayerNameWithId()
         {
@@ -96,6 +107,5 @@ namespace QSPlugin
                 .Replace(">", "_")
                 .Replace("|", "_");
         }
-
     }
 }

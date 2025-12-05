@@ -2,6 +2,6 @@
 {
     public enum LayerCat_Group
     {
-        Slab, column, Wall, Roof, Foundation, Other
+        Slab, column_Wall, PC_Fouudation,Roof, Foundation, Other
     }
 }

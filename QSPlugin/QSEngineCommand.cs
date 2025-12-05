@@ -22,7 +22,6 @@ namespace QSPlugin
         private LayerManager _layerManager;
         private QSExtractor _extractor;
         private QSCalcEngine _calcEngine;
-
         private AutoCADWatcher _watcher;
 
         // Forms
@@ -34,6 +33,8 @@ namespace QSPlugin
 
         // Data
         private List<QSElement> _elements;
+        private List<QSElement> Extracted_elements;
+
         public List<Building> _buildings;
 
         public List<LayerRecord> layers;
@@ -46,8 +47,6 @@ namespace QSPlugin
         public LayerCat_Group layercat_group;
         public void Initialize()
         {
-
-
 
         }
         public void ID_db_sentisizer()
@@ -85,7 +84,11 @@ namespace QSPlugin
              Name = "GR03 part1" , Levels = new List<Level>(){ new Level() {name = "Ground" , levels = new List<double>() {13.4} }, new Level() { name = "First", levels = new List<double>() { 16.9 } } }
              },  new Building(){
              Name = "GR03 part2" , Levels = new List<Level>(){ new Level() {name = "Ground" , levels = new List<double>() {13.4} }, new Level() { name = "First", levels = new List<double>() { 16.9 } } }
+             } , new Building(){
+             Name = "PLAZA" , Levels = new List<Level>(){ new Level() {name = "BASEMENT" , levels = new List<double>() {13.4} }, new Level() { name = "GROUND", levels = new List<double>() { 16.9 } } }
              }
+
+
 
          };
             this.building = _buildings.FirstOrDefault();
@@ -309,13 +312,14 @@ namespace QSPlugin
             _qsForm.Show();
             //Application.ShowModelessDialog(_qsForm);
         }
+       
 
         private void OnStartExtraction(object sender, extractionunit e)
         {
             try
             {
                 Application.ShowAlertDialog("Select the objects you want to extract QS data for.");
-                _elements = _extractor.ExtractQSElements(e);
+                Extracted_elements = _extractor.ExtractQSElements(e);
 
                 MessageBox.Show($"{_elements.Count} objects extracted successfully!",
                     "Extraction Complete", MessageBoxButtons.OK, MessageBoxIcon.Information);
@@ -327,18 +331,22 @@ namespace QSPlugin
         }
         private void OnFinishExtraction(object sender, extractionunit e)
         {
-            try
-            {
-                if (_elements == null || _elements.Count == 0)
+            //try
+            //{
+                if (Extracted_elements == null || Extracted_elements.Count == 0)
                 {
                     MessageBox.Show("No elements to process. Extract first.", "Warning",
                         MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    _elements = _dbManager.GetAll<QSElement>()
+                    .Where(ei => ei.Layer.Building == building?.Name && ei.Layer.FloorName == level?.name && ei.Layer.Category.Group.Equals(this.layercat_group))
+                    .ToList();
+                   ExportToExcel(_elements);
                     return;
                 }
 
-                _calcEngine.CalculateAll(_elements);
+                _calcEngine.CalculateAll(Extracted_elements);
 
-                foreach (var elem in _elements)
+                foreach (var elem in Extracted_elements)
                 {
                     try
                     {
@@ -351,15 +359,18 @@ namespace QSPlugin
 
                     }
                 }
+                _elements = _dbManager.GetAll<QSElement>()
+                    .Where(ei => ei.Layer.Building == building?.Name && ei.Layer.FloorName == level?.name &&ei.Layer.Category.Group.Equals(this.layercat_group))
+                    .ToList();
                 string path = ExportToExcel(_elements);
 
                 MessageBox.Show("QS data saved and exported to Excel successfully:\n" + path,
                   "Success", MessageBoxButtons.OK, MessageBoxIcon.Information);
-            }
-            catch (System.Exception ex)
-            {
-                MessageBox.Show("Error in finishing QS: " + ex.Message);
-            }
+            //}
+            //catch (System.Exception ex)
+            //{
+            //    MessageBox.Show("Error in finishing QS: " + ex.Message);
+            //}
         }
 
         // =============================================
@@ -370,7 +381,7 @@ namespace QSPlugin
         {
             string filePath = Path.Combine(
                 Environment.GetFolderPath(Environment.SpecialFolder.Desktop),
-                "QS_Export_" + DateTime.Now.ToString("yyyyMMdd_HHmm") + ".xlsx"
+                "QS_Export_" +$"{this.building.Name+this.level.name}"+ DateTime.Now.ToString("yyyyMMdd_HHmm") + ".xlsx"
             );
 
             ExcelPackage.License.SetNonCommercialPersonal("My Name");
@@ -401,7 +412,6 @@ namespace QSPlugin
                     ws.Cells[row, 10].Value = e.Layer.FloorName;
                     ws.Cells[row, 11].Value = e.Layer.QSCategory;
                     ws.Cells[row, 12].Value = e.Layer.Description;
-
                     ws.Cells[row, 13].Value = e.Layer.Unit.ToString();
                     row++;
                 }
