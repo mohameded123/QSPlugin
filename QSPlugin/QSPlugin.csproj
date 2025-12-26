@@ -143,6 +143,9 @@
     <Compile Include="MODELS\LayerCat_Group.cs" />
     <Compile Include="MODELS\Level.cs" />
     <Compile Include="MODELS\LayerCategory.cs" />
+    <Compile Include="MODELS\SnapshotQSElement.cs" />
+    <Compile Include="MODELS\Snapshot_Layerrecord.cs" />
+    <Compile Include="MODELS\Snopshot.cs" />
     <Compile Include="MODELS\Str_Arch_Item.cs" />
     <Compile Include="UI\Column_definition_form.cs">
       <SubType>Form</SubType>

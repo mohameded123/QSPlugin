@@ -100,10 +100,6 @@ namespace QSPlugin.UI
                 };
 
                 CB_QS_Group.DataSource = Enum.GetValues(typeof(LayerCat_Group)).Cast<LayerCat_Group>().ToList();
-
-
-
-
             }
             catch
             {
@@ -177,6 +173,9 @@ namespace QSPlugin.UI
             x.from_level = fromLevel;
             x.Description = rtxt_Description.Text;
             x.Unit = (QSUnit)cb_unit.SelectedItem;
+            
+            x.is_snapshot = chk_is_snapshot.Checked;
+
             x.GetBaseLayerName();
 
             return x;
@@ -369,14 +368,17 @@ namespace QSPlugin.UI
             record.Description = rtxt_Description.Text;
             record.Unit = (QSUnit)cb_unit.SelectedItem;
 
+            record.snap_date = dateTimePicker1.Value;
+            //  record.is_snapshot = chk_is_snapshot.Checked;
+
+            record.snap_date = record.is_snapshot ? dateTimePicker1.Value : DateTime.MinValue;
+
+
             // 4) Re-generate layer name (optional)
             try { record.GetBaseLayerName(); } catch { }
 
             return record;
         }
-
-
-
         public void RefreshLayerList(List<LayerRecord> layers)
         {
             if (layers == null || _layerProps == null) return;
@@ -552,6 +554,16 @@ namespace QSPlugin.UI
         }
 
         private void cb_unit_SelectedIndexChanged(object sender, EventArgs e)
+        {
+
+        }
+
+        private void btn_create_snapshot_Click(object sender, EventArgs e)
+        {
+
+        }
+
+        private void dateTimePicker1_ValueChanged(object sender, EventArgs e)
         {
 
         }

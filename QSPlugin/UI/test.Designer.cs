@@ -6,7 +6,6 @@
         /// Required designer variable.
         /// </summary>
         private System.ComponentModel.IContainer components = null;
-
         /// <summary>
         /// Clean up any resources being used.
         /// </summary>
@@ -18,8 +17,8 @@
                 components.Dispose();
             }
             base.Dispose(disposing);
-        }
 
+        }
         #region Windows Form Designer generated code
 
         /// <summary>
@@ -60,6 +59,9 @@
             this.btn_show_columns = new System.Windows.Forms.Button();
             this.cb_unit = new System.Windows.Forms.ComboBox();
             this.label10 = new System.Windows.Forms.Label();
+            this.dateTimePicker1 = new System.Windows.Forms.DateTimePicker();
+            this.btn_create_snapshot = new System.Windows.Forms.Button();
+            this.chk_is_snapshot = new System.Windows.Forms.CheckBox();
             this.SuspendLayout();
             // 
             // btnAdd
@@ -185,7 +187,7 @@
             // cb_Building
             // 
             this.cb_Building.FormattingEnabled = true;
-            this.cb_Building.Location = new System.Drawing.Point(458, 48);
+            this.cb_Building.Location = new System.Drawing.Point(458, 52);
             this.cb_Building.Name = "cb_Building";
             this.cb_Building.Size = new System.Drawing.Size(121, 24);
             this.cb_Building.TabIndex = 13;
@@ -194,7 +196,7 @@
             // cb_level
             // 
             this.cb_level.FormattingEnabled = true;
-            this.cb_level.Location = new System.Drawing.Point(647, 48);
+            this.cb_level.Location = new System.Drawing.Point(647, 37);
             this.cb_level.Name = "cb_level";
             this.cb_level.Size = new System.Drawing.Size(121, 24);
             this.cb_level.TabIndex = 14;
@@ -203,7 +205,7 @@
             // label2
             // 
             this.label2.AutoSize = true;
-            this.label2.Location = new System.Drawing.Point(492, 22);
+            this.label2.Location = new System.Drawing.Point(455, 23);
             this.label2.Name = "label2";
             this.label2.Size = new System.Drawing.Size(55, 16);
             this.label2.TabIndex = 15;
@@ -212,7 +214,7 @@
             // label3
             // 
             this.label3.AutoSize = true;
-            this.label3.Location = new System.Drawing.Point(680, 20);
+            this.label3.Location = new System.Drawing.Point(680, 9);
             this.label3.Name = "label3";
             this.label3.Size = new System.Drawing.Size(40, 16);
             this.label3.TabIndex = 16;
@@ -260,7 +262,7 @@
             // label7
             // 
             this.label7.AutoSize = true;
-            this.label7.Location = new System.Drawing.Point(473, 102);
+            this.label7.Location = new System.Drawing.Point(455, 102);
             this.label7.Name = "label7";
             this.label7.Size = new System.Drawing.Size(74, 16);
             this.label7.TabIndex = 23;
@@ -270,7 +272,7 @@
             // label8
             // 
             this.label8.AutoSize = true;
-            this.label8.Location = new System.Drawing.Point(660, 90);
+            this.label8.Location = new System.Drawing.Point(644, 99);
             this.label8.Name = "label8";
             this.label8.Size = new System.Drawing.Size(60, 16);
             this.label8.TabIndex = 24;
@@ -293,7 +295,7 @@
             // Descreption
             // 
             this.Descreption.AutoSize = true;
-            this.Descreption.Location = new System.Drawing.Point(1014, 102);
+            this.Descreption.Location = new System.Drawing.Point(929, 102);
             this.Descreption.Name = "Descreption";
             this.Descreption.Size = new System.Drawing.Size(75, 16);
             this.Descreption.TabIndex = 28;
@@ -354,11 +356,42 @@
             this.label10.Text = "UNIT";
             this.label10.Click += new System.EventHandler(this.label10_Click);
             // 
+            // dateTimePicker1
+            // 
+            this.dateTimePicker1.Location = new System.Drawing.Point(1002, 70);
+            this.dateTimePicker1.Name = "dateTimePicker1";
+            this.dateTimePicker1.Size = new System.Drawing.Size(200, 22);
+            this.dateTimePicker1.TabIndex = 35;
+            this.dateTimePicker1.ValueChanged += new System.EventHandler(this.dateTimePicker1_ValueChanged);
+            // 
+            // btn_create_snapshot
+            // 
+            this.btn_create_snapshot.Location = new System.Drawing.Point(1024, 99);
+            this.btn_create_snapshot.Name = "btn_create_snapshot";
+            this.btn_create_snapshot.Size = new System.Drawing.Size(195, 23);
+            this.btn_create_snapshot.TabIndex = 36;
+            this.btn_create_snapshot.Text = "Create a Layer snapshot";
+            this.btn_create_snapshot.UseVisualStyleBackColor = true;
+            this.btn_create_snapshot.Click += new System.EventHandler(this.btn_create_snapshot_Click);
+            // 
+            // chk_is_snapshot
+            // 
+            this.chk_is_snapshot.AutoSize = true;
+            this.chk_is_snapshot.Location = new System.Drawing.Point(1155, 225);
+            this.chk_is_snapshot.Name = "chk_is_snapshot";
+            this.chk_is_snapshot.Size = new System.Drawing.Size(97, 20);
+            this.chk_is_snapshot.TabIndex = 37;
+            this.chk_is_snapshot.Text = "is snapshot";
+            this.chk_is_snapshot.UseVisualStyleBackColor = true;
+            // 
             // test
             // 
             this.AutoScaleDimensions = new System.Drawing.SizeF(8F, 16F);
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
-            this.ClientSize = new System.Drawing.Size(1161, 607);
+            this.ClientSize = new System.Drawing.Size(1277, 607);
+            this.Controls.Add(this.chk_is_snapshot);
+            this.Controls.Add(this.btn_create_snapshot);
+            this.Controls.Add(this.dateTimePicker1);
             this.Controls.Add(this.label10);
             this.Controls.Add(this.cb_unit);
             this.Controls.Add(this.btn_show_columns);
@@ -432,5 +465,8 @@
         private System.Windows.Forms.Button btn_show_columns;
         private System.Windows.Forms.ComboBox cb_unit;
         private System.Windows.Forms.Label label10;
+        private System.Windows.Forms.DateTimePicker dateTimePicker1;
+        private System.Windows.Forms.Button btn_create_snapshot;
+        private System.Windows.Forms.CheckBox chk_is_snapshot;
     }
 }

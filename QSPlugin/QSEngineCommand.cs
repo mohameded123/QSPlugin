@@ -423,10 +423,6 @@ namespace QSPlugin
             return filePath;
         }
 
-
-
-
-
         // =============================================watcher         // 🔹 AUTO CAD WATCHER COMMANDS
 
         //private void InitWatcher()

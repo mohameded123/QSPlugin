@@ -1,6 +1,7 @@
 ﻿using QSPlugin.MODELS;
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Linq;
 
 
@@ -14,6 +15,7 @@ namespace QSPlugin
         public List<LayerRecord> layers = new List<LayerRecord>();
         private string building = "";
         private string level = "";
+        
         public QSCalcEngine(DatabaseManager dbManager, extractionunit ex_unit, string building, string level)
         {
             _dbManager = dbManager;
@@ -23,21 +25,25 @@ namespace QSPlugin
             this.building = building;
             this.level = level;
 
-
         }
         public void CalculateAll(List<QSElement> elements)
         {
             //var removed = multi_line_cleanup(elements);
             //var mainSlab = layers.FirstOrDefault(l => l.Category.Code == "MAIN_SLAB");
-            if (elements[0].Layer.Category.Group.Equals(LayerCat_Group.Slab))
-            {
-                var mainSlab = layers.Exists(l => l.Category.Code == "MAIN_SLAB" && l.Building == building && l.FloorName == level) ?
-                    layers.FirstOrDefault(l => l.Category.Code == "MAIN_SLAB" && l.Building == building && l.FloorName == level) :
+            //if (elements[0].Layer.Category.Group.Equals(LayerCat_Group.Slab))
+            //{
+            var mainSlab = layers.Exists(l => l.Category.Code == "MAIN_SLAB" && l.Building == building && l.FloorName == level) ?
+                layers.FirstOrDefault(l => {
+            
+
+                    return l.Category.Code == "MAIN_SLAB" && l.Building == building && l.FloorName == level; }) :
                     new LayerRecord();
-            }
+            // }
+            Debug.Print($"Found MAIN_SLAB Layer: name = {mainSlab.Name}  , building = {mainSlab.Building}  ,  level = {mainSlab.FloorName} t = {mainSlab.H_OR_THICKNESS} ");
+
             foreach (var elem in elements)
             {
-                this.CalculateSingle(elem);
+                this.CalculateSingle(elem );
             }
 
         }
@@ -47,11 +53,20 @@ namespace QSPlugin
             throw new NotImplementedException();
         }
 
-        public void CalculateSingle(QSElement elem)
+        public void CalculateSingle(QSElement elem )
         {
+
+            var mainSlab = layers.Exists(l => l.Category.Code == "MAIN_SLAB" && l.Building == building && l.FloorName == level) ?
+             layers.FirstOrDefault(l => {
+
+
+                 return l.Category.Code == "MAIN_SLAB" && l.Building == building && l.FloorName == level;
+             }) :
+                 new LayerRecord();
+
             Unit_convert_to_m(elem);
 
-            var mainSlab = layers.FirstOrDefault(l => l.Category.Code == "MAIN_SLAB");
+           // var mainSlab = layers.FirstOrDefault(l => l.Category.Code == "MAIN_SLAB");
 
             if (elem == null || elem.Layer == null)
             {

@@ -31,6 +31,12 @@ namespace QSPlugin
         public bool is_multi_line_extraction { get; set; } = false; // default to single line extraction
 
         public bool is_Text_extraction { get; set; } = false;
+
+        public bool is_snapshot { get; set; }
+
+        public DateTime snap_date { get; set; }
+        
+        
         // ✅ Returns a clean base name (no ID suffix)
         //public LayerRecord(Building b, Level l)
         //{
@@ -101,11 +107,11 @@ namespace QSPlugin
                 .Replace("/", "_")
                 .Replace("\\", "_")
                 .Replace(":", "_")
-                .Replace("*", "_")
                 .Replace("?", "_")
                 .Replace("<", "_")
                 .Replace(">", "_")
-                .Replace("|", "_");
+                .Replace("|", "_")
+                .Replace("*", "_");
         }
     }
 }

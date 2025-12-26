@@ -29,9 +29,6 @@ namespace QSPlugin
         }
 
         #region Windows Form Designer generated code
-
-  
-
         private void InitializeComponent()
         {
             this.cbCategory = new ComboBox();
