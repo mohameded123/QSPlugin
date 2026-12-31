@@ -77,17 +77,21 @@ namespace QSPlugin.UI
                 cb_unit.DataSource=QSUnit.GetValues(typeof(QSUnit)).Cast<QSUnit>().ToList();
                 cb_unit.SelectedItem = QSUnit.m3;
 
+                // filling the lists raises the change events, which overwrite building and level
+                Building startBuilding = building;
+                Level startLevel = level;
+
                 cb_Building.DataSource = Buildings;
                 cb_Building.DisplayMember = "Name";
 
                 //cb_Building.SelectedItem= Buildings.FirstOrDefault();
 
 
-                cb_Building.SelectedItem = building;
-                cb_level.DataSource = building.Levels;
+                cb_Building.SelectedItem = startBuilding;
+                cb_level.DataSource = startBuilding.Levels;
 
                 //cb_level.SelectedItem = (cb_Building.SelectedItem as Building).Levels.FirstOrDefault();
-                cb_level.SelectedItem = level;
+                cb_level.SelectedItem = startLevel;
 
 
                 cb_level.DisplayMember = "name";
@@ -418,16 +422,16 @@ namespace QSPlugin.UI
 
         private void cb_Building_SelectedIndexChanged(object sender, EventArgs e)
         {
-            var selected_Building = cb_Building.SelectedItem;
-            this.building.Name = (selected_Building as Building).Name;
-            Onbuilding_Change?.Invoke(this, selected_Building as Building);
+            if (!(cb_Building.SelectedItem is Building selected)) return;
+            building = selected;
+            Onbuilding_Change?.Invoke(this, selected);
         }
 
         private void cb_level_SelectedIndexChanged(object sender, EventArgs e)
         {
-            var selected_level = cb_level.SelectedItem;
-            this.level.name = (selected_level as Level).name;
-            OnLevel_Change?.Invoke(this, selected_level as Level);
+            if (!(cb_level.SelectedItem is Level selected)) return;
+            level = selected;
+            OnLevel_Change?.Invoke(this, selected);
         }
 
         private void label7_Click(object sender, EventArgs e)

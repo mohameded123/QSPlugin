@@ -18,7 +18,7 @@ namespace QSPlugin
         {
             _dbManager = dbManager;
         }
-        public List<QSElement> ExtractQSElements(extractionunit ext_unit)
+        public List<QSElement> ExtractQSElements()
         {
             Document doc = Application.DocumentManager.MdiActiveDocument;
             Editor ed = doc.Editor;
@@ -62,8 +62,9 @@ namespace QSPlugin
 
                         Layer = layerRecord,
                         AutoCADHandle = ent.Handle.ToString(),
+                        Drawing = doc.Name,
                     };
-                    lenght_area_mapper(ent, ext_unit, elem);
+                    Measure(ent, elem);
                     elements.Add(elem);
                     count++;
                 }
@@ -109,58 +110,26 @@ namespace QSPlugin
                 elem.Name = $"{currentLayer}_{counter:D3}";
             }
         }
-        public void lenght_area_mapper(Entity ent, extractionunit ext_unit, QSElement elem)
+        // Reads the label, area or length of an object, depending on how its layer is measured.
+        // Used by the extraction and by the live sync, so both always give the same quantity.
+        public static void Measure(Entity ent, QSElement elem)
         {
-            double length = GetEntityLength(ent, ext_unit);
-            double area = GetEntityArea(ent, ext_unit);
-       
-             if(elem.Layer.is_Text_extraction)
+            if (elem.Layer.is_Text_extraction)
             {
                 if (ent is DBText dbText)
-                {
-                   
-                         qs_elem_colmn_nameing(dbText.TextString , elem);
-                    
-                 
-                }
+                    elem.Name = dbText.TextString.Trim();
                 else if (ent is MText mText)
-                {
-                    // elem.Length = textValue;
-                    qs_elem_colmn_nameing(mText.Text, elem);
-
-                }
-
+                    elem.Name = mText.Text.Trim();
+                else
+                    elem.Name = $"({ent.GetType().Name} {ent.Handle}, not a text)";
             }
-            else if (elem.Layer.is_area_based)
-            {
-                //if (area == 0)
-                //{
-
-                //    area = 1;
-
-                //}
-
-                elem.Length = area;
-            } // use area if it exists
             else
-              elem.Length = length;
-
+            {
+                elem.RawMeasure = elem.Layer.is_area_based ? GetEntityArea(ent) : GetEntityLength(ent);
+            }
         }
 
-        private void qs_elem_colmn_nameing(string textString , QSElement elem)
-        {
-            //var name = textString+"_"+ elem.Layer.from_level + "to" + elem.Layer.to_level ;
-            var name = textString;
-            elem.Name = name;
-        }
-
-        private int ParseLayerId(string layerName)
-        {
-            var match = System.Text.RegularExpressions.Regex.Match(layerName, @"_ID(\d+)$");
-            return match.Success ? int.Parse(match.Groups[1].Value) : -1;
-        }
-
-        private double GetEntityLength(Entity ent, extractionunit ex_unit)
+        private static double GetEntityLength(Entity ent)
         {
             double length = 0;
             if (ent is Line line)
@@ -191,6 +160,8 @@ namespace QSPlugin
 
                 length = mlLength;
             }
+            if (ent is Polyline2d pl2)
+                length = pl2.Length;
             if (ent is Polyline3d pl)
             {
                 length = pl.Length;
@@ -201,7 +172,7 @@ namespace QSPlugin
             return length;
         }
 
-        private double GetEntityArea(Entity ent, extractionunit ex_unit)
+        private static double GetEntityArea(Entity ent)
         {
             double area = 0;
             if (ent is Polyline pline)
@@ -214,7 +185,14 @@ namespace QSPlugin
             }
             if (ent is Hatch hatch)
             {
-                area = hatch.Area;
+                try
+                {
+                    area = hatch.Area;
+                }
+                catch (Autodesk.AutoCAD.Runtime.Exception)
+                {
+                    area = 0; // AutoCAD cannot measure some broken hatches: reported as a zero quantity
+                }
                 Debug.WriteLine("Hatch " + area);
 
             }

@@ -206,9 +206,21 @@ namespace QSPlugin
             // Step 5️⃣ — Update DB with handle and name
             _dbManager.Update(record);
         }
-        public string RenameLayerRobust(LayerRecord record)
+        // Finds the layer by the id at the end of its name. Handles are not used because the same handle
+        // is a different object in every other drawing.
+        private static ObjectId FindLayer(Transaction tr, LayerTable lt, LayerRecord record)
         {
+            foreach (ObjectId id in lt)
+            {
+                var layer = (LayerTableRecord)tr.GetObject(id, OpenMode.ForRead);
+                if (record.Id != 0 && LayerRecord.ExtractIdFromLayerName(layer.Name) == record.Id)
+                    return id;
+            }
+            return ObjectId.Null;
+        }
 
+        public void RenameLayerRobust(LayerRecord record)
+        {
             Document doc = Application.DocumentManager.MdiActiveDocument;
             Database db = doc.Database;
 
@@ -216,72 +228,23 @@ namespace QSPlugin
             using (Transaction tr = db.TransactionManager.StartTransaction())
             {
                 LayerTable lt = (LayerTable)tr.GetObject(db.LayerTableId, OpenMode.ForRead);
-
-                ObjectId layerId = ObjectId.Null;
-
-                // 1️⃣ Try by handle first
-                if (!string.IsNullOrEmpty(record.AutoCADHandle))
-                {
-                    try
-                    {
-                        Handle handle = new Handle(Convert.ToInt64(record.AutoCADHandle, 16));
-                        layerId = db.GetObjectId(false, handle, 0);
-                    }
-                    catch
-                    {
-                        layerId = ObjectId.Null;
-                    }
-                }
-
-                // 2️⃣ If not found, try by name (with ID suffix)
+                ObjectId layerId = FindLayer(tr, lt, record);
                 if (layerId == ObjectId.Null)
+                    return; // the layer is not in this drawing
+
+                string newName = record.GetExportLayerNameWithId();
+                var layer = (LayerTableRecord)tr.GetObject(layerId, OpenMode.ForRead);
+                if (layer.Name != newName)
                 {
-                    string layerName = record.GetExportLayerNameWithId();
-                    if (lt.Has(layerName))
-                        layerId = lt[layerName];
-                    else
-                        return null; // no match found
+                    layer.UpgradeOpen();
+                    layer.Name = newName;
                 }
 
-                // 3️⃣ Open layer for write
-                LayerTableRecord lyr = tr.GetObject(layerId, OpenMode.ForWrite) as LayerTableRecord;
-                if (lyr == null)
-                    return null;
-
-                string oldName = lyr.Name;
-
-                // 4️⃣ Build new name using consistent format
-                string newNameBase = record.GetExportLayerNameWithId();
-
-                if (string.Equals(oldName, newNameBase, StringComparison.Ordinal))
-                    return oldName; // no rename needed
-
-                // 5️⃣ Ensure uniqueness (avoid collision)
-                string candidate = newNameBase;
-                int suffix = 1;
-                while (lt.Has(candidate))
-                {
-                    candidate = $"{newNameBase}_{suffix}";
-                    suffix++;
-                    if (suffix > 1000)
-                        break;
-                }
-
-                if (lt.Has(candidate))
-                    return null; // failed to find unique name
-
-                // 6️⃣ Rename
-                lyr.Name = candidate;
                 tr.Commit();
-
-                // 7️⃣ Update DB
-                //  record.Name = candidate;
-                // _dbManager.Update(record);
-
-                return candidate;
             }
         }
 
+        // False when the layer is in the drawing but cannot be deleted
         public bool DeleteLayer(LayerRecord record, out string failReason)
         {
             failReason = null;
@@ -295,74 +258,36 @@ namespace QSPlugin
                 using (Transaction tr = db.TransactionManager.StartTransaction())
                 {
                     LayerTable lt = (LayerTable)tr.GetObject(db.LayerTableId, OpenMode.ForRead);
-
-                    ObjectId layerId = ObjectId.Null;
-
-                    // 1️⃣ Try to find by AutoCAD handle first
-                    if (!string.IsNullOrEmpty(record.AutoCADHandle))
-                    {
-                        try
-                        {
-                            Handle handle = new Handle(Convert.ToInt64(record.AutoCADHandle, 16));
-                            layerId = db.GetObjectId(false, handle, 0);
-                        }
-                        catch
-                        {
-                            // invalid handle string
-                            layerId = ObjectId.Null;
-                        }
-                    }
-
-                    // 2️⃣ If not found, try by layer name (with ID suffix)
+                    ObjectId layerId = FindLayer(tr, lt, record);
                     if (layerId == ObjectId.Null)
-                    {
-                        string layerName = record.GetExportLayerNameWithId();
-                        if (lt.Has(layerName))
-                            layerId = lt[layerName];
-                        else
-                        {
-                            failReason = "Layer not found in drawing.";
-                            return false;
-                        }
-                    }
+                        return true; // not in this drawing, nothing to erase
 
-                    // 3️⃣ Get layer and validate
-                    LayerTableRecord lyr = tr.GetObject(layerId, OpenMode.ForWrite) as LayerTableRecord;
-                    if (lyr == null)
-                    {
-                        failReason = "Layer not found or invalid.";
-                        return false;
-                    }
-
-                    // Prevent deleting the current layer
                     if (db.Clayer == layerId)
                     {
-                        failReason = "Layer is current. Change current layer before deleting.";
+                        failReason = "It is the current layer. Change the current layer first.";
                         return false;
                     }
 
-                    // 4️⃣ Erase from AutoCAD
-                    lyr.Erase();
+                    // Purge removes from the list every id that is still in use
+                    var unused = new ObjectIdCollection { layerId };
+                    db.Purge(unused);
+                    if (unused.Count == 0)
+                    {
+                        failReason = "There are still objects on it in this drawing. Erase them or move them to another layer first.";
+                        return false;
+                    }
+
+                    tr.GetObject(layerId, OpenMode.ForWrite).Erase();
                     tr.Commit();
                 }
 
-                //// 5️⃣ Remove from DB after successful deletion from AutoCAD
-                //_dbManager.Delete<LayerRecord>(record);
-
                 return true;
-            }
-            catch (Autodesk.AutoCAD.Runtime.Exception ex)
-            {
-                failReason = $"AutoCAD error: {ex.Message}";
-                return false;
             }
             catch (System.Exception ex)
             {
-                failReason = $"Unexpected error: {ex.Message}";
+                failReason = ex.Message;
                 return false;
             }
         }
-
-
     }
 }

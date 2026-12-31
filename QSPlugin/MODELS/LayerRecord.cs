@@ -102,16 +102,11 @@ namespace QSPlugin
         // ✅ Removes invalid AutoCAD characters
         private string SanitizeLayerName(string name)
         {
-            return name
-                .Replace(" ", "_")
-                .Replace("/", "_")
-                .Replace("\\", "_")
-                .Replace(":", "_")
-                .Replace("?", "_")
-                .Replace("<", "_")
-                .Replace(">", "_")
-                .Replace("|", "_")
-                .Replace("*", "_");
+            foreach (char c in " /\\:?<>|*\";,=`")
+                name = name.Replace(c, '_');
+
+            // the description box can contain line breaks
+            return System.Text.RegularExpressions.Regex.Replace(name, @"\p{C}", "_");
         }
     }
 }

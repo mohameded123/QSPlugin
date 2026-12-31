@@ -39,7 +39,60 @@ namespace QSPlugin
                 ExecuteNonQuery(conn, SQLiteTableGenerator.GenerateCreateTableSQL<LayerRecord>());
                 ExecuteNonQuery(conn, SQLiteTableGenerator.GenerateCreateTableSQL<QSElement>());
                 ExecuteNonQuery(conn, SQLiteTableGenerator.GenerateCreateTableSQL<Column>());
+
+                // Databases made by older versions
+                AddMissingColumns<LayerRecord>(conn);
+                AddMissingColumns<QSElement>(conn);
+                AddMissingColumns<Column>(conn);
+                ExecuteNonQuery(conn, "UPDATE [Column] SET Id = IFNULL(Building, '') || '|' || Name WHERE Id = Name;");
+
+                // SQLite reuses the id of a deleted layer, so quantities left behind by a deleted
+                // layer must be detached or they would show up under the next new layer.
+                ExecuteNonQuery(conn, "UPDATE QSElement SET Layer = NULL WHERE Layer IS NOT NULL " +
+                                      "AND CAST(Layer AS INTEGER) NOT IN (SELECT Id FROM LayerRecord);");
             }
+        }
+
+        private void AddMissingColumns<T>(SQLiteConnection conn)
+        {
+            var existing = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            using (var cmd = new SQLiteCommand($"PRAGMA table_info([{typeof(T).Name}]);", conn))
+            using (var reader = cmd.ExecuteReader())
+                while (reader.Read())
+                    existing.Add(reader["name"].ToString());
+
+            foreach (var p in typeof(T).GetProperties(BindingFlags.Public | BindingFlags.Instance))
+                if (!existing.Contains(p.Name))
+                    ExecuteNonQuery(conn, $"ALTER TABLE [{typeof(T).Name}] ADD COLUMN [{p.Name}] {SQLiteTableGenerator.GetSQLiteType(p.PropertyType)};");
+        }
+
+        // Saves measured elements. An object that was measured before is updated, not added again.
+        public void SaveExtracted(IEnumerable<QSElement> elements)
+        {
+            var saved = GetAll<QSElement>().Where(e => e.AutoCADHandle != null).ToLookup(e => e.AutoCADHandle);
+
+            foreach (var elem in elements)
+            {
+                var same = saved[elem.AutoCADHandle].Where(e => IsSameObject(e, elem)).ToList();
+                if (same.Count > 0)
+                    elem.Id = same[0].Id;
+
+                Save(elem);
+
+                foreach (var duplicate in same.Skip(1))
+                    Delete(duplicate);
+            }
+        }
+
+        private static bool IsSameObject(QSElement saved, QSElement measured)
+        {
+            if (!string.IsNullOrEmpty(saved.Drawing))
+                return string.Equals(saved.Drawing, measured.Drawing, StringComparison.OrdinalIgnoreCase);
+
+            // Saved by an older version, which did not store the drawing
+            return saved.Layer != null
+                && saved.Layer.Building == measured.Layer.Building
+                && saved.Layer.FloorName == measured.Layer.FloorName;
         }
 
         private void ExecuteNonQuery(SQLiteConnection conn, string sql)
@@ -213,6 +266,7 @@ WHERE Id = @Id;";
         public List<T> GetAll<T>() where T : new()
         {
             var result = new List<T>();
+            var related = new Dictionary<(Type, long), object>(); // each layer is read once, not once per element
 
             using (var conn = new SQLiteConnection(_connectionString))
             {
@@ -275,7 +329,10 @@ WHERE Id = @Id;";
                                     {
                                         // maybe FK stored as numeric Id inside same column
                                         if (long.TryParse(raw.ToString(), out long idVal))
-                                            relatedEntity = LoadById(propType, idVal, conn);
+                                            {
+                                                if (!related.TryGetValue((propType, idVal), out relatedEntity))
+                                                    related[(propType, idVal)] = relatedEntity = LoadById(propType, idVal, conn);
+                                            }
                                     }
                                 }
                                 else if (ColumnExists(reader, fkColumnId))
@@ -864,7 +921,7 @@ public static class SQLiteTableGenerator
     }
 
 
-    private static string GetSQLiteType(Type type)
+    internal static string GetSQLiteType(Type type)
     {
         if (type == typeof(int) || type == typeof(long)) return "INTEGER";
         if (type == typeof(float) || type == typeof(double) || type == typeof(decimal)) return "REAL";

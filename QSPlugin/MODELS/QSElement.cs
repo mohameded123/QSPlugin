@@ -19,12 +19,19 @@ namespace QSPlugin
 
         public LayerRecord Layer { get; set; }               // Reference to LayerRecord
         public string AutoCADHandle { get; set; }
+        public string Drawing { get; set; }                 // full path of the DWG: handles are only unique inside one drawing
         public double Length { get; set; }
         public double Width { get; set; }
         public double Height { get; set; }
         public double Calc { get; set; } = 0;
 
         public int count { get; set; } = 1;
+
+        // Length or area exactly as measured, in drawing units. A field, so it is not stored in the database.
+        // Null for elements loaded from the database: their Length is already in metres.
+        [NonSerialized]
+        public double? RawMeasure;
+
         public QSElement()
         {
             Length = 0;

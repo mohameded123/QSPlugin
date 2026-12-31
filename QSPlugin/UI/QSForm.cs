@@ -15,12 +15,12 @@ namespace QSPlugin
 
         public bool is_Watching = false;
 
-        public QSForm(bool is_Watching)
+        public QSForm(bool is_Watching, extractionunit unit)
         {
             InitializeComponent();
             cb_ext_unit.DataSource = Enum.GetValues(typeof(extractionunit));
-            this.is_Watching = is_Watching;
-            cb_ext_unit.SelectedItem = extractionunit.mm;
+            cb_ext_unit.SelectedItem = unit;
+            SetWatching(is_Watching);
         }
 
         private void QSForm_Load(object sender, EventArgs e)
@@ -58,18 +58,14 @@ namespace QSPlugin
         private void btnToggleWatcher_Click(object sender, EventArgs e)
         {
 
-            // btnToggleWatcher.Text = _watcher != null && _watcher.IsWatching ? "Stop Live Sync" : "Start Live Sync";
-            if (is_Watching)
-            {
-                btnToggleWatcher.Text = "Start Live Sync";
-                is_Watching = false;
-            }
-            else
-            {
-                btnToggleWatcher.Text = "Stop Live Sync";
-                is_Watching = true;
-            }
-            On_toggle_watcher?.Invoke(sender, is_Watching);
+            // SetWatching is called back with the real state
+            On_toggle_watcher?.Invoke(sender, !is_Watching);
+        }
+
+        public void SetWatching(bool watching)
+        {
+            is_Watching = watching;
+            btnToggleWatcher.Text = watching ? "Stop Live Sync" : "Start Live Sync";
         }
 
     }

@@ -50,6 +50,10 @@ namespace QSPlugin
         //}
         public override string ToString() => Name;
 
+        // Only DefaultCalculator follows the unit of the layer, all the others return a volume
+        public QSUnit ResultUnit(LayerRecord layer)
+            => Calculator is DefaultCalculator ? layer.Unit : QSUnit.m3;
+
         public override bool Equals(object obj)
             => obj is LayerCategory other && Code.Equals(other.Code, StringComparison.OrdinalIgnoreCase);
 
@@ -146,36 +150,31 @@ namespace QSPlugin
     {
         public double Calculate(QSElement elem, LayerRecord layer, LayerRecord mainSlab)
         {
-            // Only extract for text layers
+            elem.Height = layer.to_level - layer.from_level;
+
             if (layer.is_Text_extraction)
             {
-                // Find matching column by name
-                Column col = QSEngineCommand.columns.FirstOrDefault(c => c.Name == elem.Name);
+                // Column sizes come from the schedule of the layer's building
+                string name = NormalizeName(elem.Name);
+                Column col = QSEngineCommand.columns.FirstOrDefault(c =>
+                    c.Building == layer.Building && NormalizeName(c.Name) == name);
                 if (col == null)
-                { throw new Exception($"Column not found for name: {elem.Name}"); }
-                else { 
-                // Set element dimensions
-                elem.Length = col.B / 100.0;  // Convert mm to meters
-                elem.Width = col.H / 100.0; // Column width in meters
-                elem.Height = layer.to_level - layer.from_level; // Height from layer levels
-                elem.Calc = elem.Length * elem.Width * elem.Height;
-            }
-            }
-            // Calculate volume or area-based quantity
-            else if (layer.is_area_based)
-            {
-                // Area-based calculation: convert length to m² if needed
-                elem.Calc = (elem.Length / 1_000_000.0) * (layer.to_level - layer.from_level);
-            }
-            else
-            {
-                // Standard volume calculation
-                elem.Calc = elem.Length * elem.Width * elem.Height;
+                    throw new Exception($"Column '{elem.Name}' is not in the column schedule of building '{layer.Building}'");
+
+                elem.Length = col.B / 100.0;
+                elem.Width = col.H / 100.0;
+                return elem.Length * elem.Width * elem.Height;
             }
 
-                return elem.Calc;
-            
+            if (layer.is_area_based)
+                return elem.Length * elem.Height; // Length holds the area in m2
+
+            elem.Width = layer.B / 100.0;
+            return elem.Length * elem.Width * elem.Height;
         }
+
+        private static string NormalizeName(string name)
+            => string.Concat((name ?? "").Where(c => !char.IsWhiteSpace(c))).ToUpperInvariant();
     }
     public class SlabCalculator : IQSCalculator
     {
@@ -232,24 +231,19 @@ namespace QSPlugin
     {
         public double Calculate(QSElement elem, LayerRecord layer, LayerRecord mainSlab)
         {
-            double calc = 0d;
             elem.Width = layer.B / 100d;
-            elem.Height = (layer.H_OR_THICKNESS - mainSlab.H_OR_THICKNESS) / 100d;
 
-            if (layer.is_area_based)
-            {
-                calc = elem.Length * elem.Height;
-            }
-            else
-                calc  = elem.Length * elem.Width * elem.Height;
-            if (layer.is_subtract)
-            {
-                if (calc > 0)
-                    calc = calc * -1d;
+            // No thickness entered = opening through the main slab
+            double thickness = layer.IsSlabDeducted
+                ? layer.H_OR_THICKNESS - mainSlab.H_OR_THICKNESS
+                : (layer.H_OR_THICKNESS != 0d ? layer.H_OR_THICKNESS : mainSlab.H_OR_THICKNESS);
+            elem.Height = Math.Abs(thickness) / 100d;
 
-            }
-            return calc;
+            double calc = layer.is_area_based
+                ? elem.Length * elem.Height
+                : elem.Length * elem.Width * elem.Height;
 
+            return -calc; // an opening is always a deduction
         }
     }
 
@@ -259,10 +253,7 @@ namespace QSPlugin
         {
             double calc = 0d;
             elem.Width = layer.B / 100d;
-            //elem.Height = (layer.IsSlabDeducted
-            //    ? layer.H_OR_THICKNESS - mainSlab.H_OR_THICKNESS
-            //    : layer.H_OR_THICKNESS) / 100;
-
+            elem.Height = layer.H_OR_THICKNESS / 100d; // waist thickness, used when the stair is measured by length
 
             if (layer.is_area_based)
             {
@@ -340,7 +331,7 @@ namespace QSPlugin
                     calc = elem.Length;
                 }
                 else
-                    calc = elem.Length * ((elem.Height == 0d) ? elem.Height : elem.Width);
+                    calc = elem.Length * ((elem.Height != 0d) ? elem.Height : elem.Width);
                 if (layer.is_subtract)
                 {
                     if (calc > 0)
@@ -357,6 +348,10 @@ namespace QSPlugin
                     if (calc > 0)
                         calc = calc * -1d;
                 }
+            }
+            if (layer.Unit == QSUnit.count)
+            {
+                calc = elem.count;
             }
             return calc;
         }
